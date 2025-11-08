@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info:
+  title: Moravian CS DNS Subdomain Registration API
+  description: |
+    API for managing DNS subdomain registrations for Moravian CS students.
+    
+    This API provides faculty members with the ability to manage classes and view
+    subdomain mappings, while allowing students to register and manage their own
+    subdomain IP mappings within their assigned class.
+    
+    All subdomains are registered under the moraviancs.click domain.
+  version: 1.0.0
+  contact:
+    name: Moravian CS Program
+    email: cs@moravian.edu
+
