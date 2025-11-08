@@ -22,6 +22,28 @@ directly to the main repo.
   pip install -r requirements.txt
   ```
 
+* Create a `.env` file:
+
+  ```
+  DOMAIN_SUFFIX=moraviancs.click
+  ```
+
+## Database Setup
+
+The system uses sqlite as its database.  To create the DB and insert sample data:
+
+* Create the database tables:
+
+  ```
+  sqlite3 dns.db < create_tables.sql
+  ```
+
+* Add sample data:
+
+  ```
+  sqlite3 dns.db < add_data.sql
+  ```
+
 
 ## Local Deploy
 
