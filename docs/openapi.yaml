@@ -3,14 +3,80 @@ info:
   title: Moravian CS DNS Subdomain Registration API
   description: |
     API for managing DNS subdomain registrations for Moravian CS students.
-    
+
     This API provides faculty members with the ability to manage classes and view
     subdomain mappings, while allowing students to register and manage their own
     subdomain IP mappings within their assigned class.
-    
+
     All subdomains are registered under the moraviancs.click domain.
+
+    All timestamps are expressed in ISO 8601 UTC format (e.g., 2025-11-08T20:43:42Z).
   version: 1.0.0
   contact:
     name: Moravian CS Program
     email: cs@moravian.edu
 
+paths:
+  /subdomains:
+    get:
+      summary: List subdomain assignments
+      description: |
+        Returns the data needed to populate the subdomain assignments table in the
+        student-facing dashboard. The table shows each student's subdomain along
+        with its current IP (if any) and the timestamp of the last modification.
+      responses:
+        '200':
+          description: Subdomain assignments retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubdomainListResponse'
+              example:
+                data:
+                  - subdomain: "studenta101.moraviancs.click"
+                    ipAddress: "192.0.2.10"
+                    lastModifiedAt: "2025-11-08T20:43:42Z"
+                  - subdomain: "studentb101.moraviancs.click"
+                    ipAddress: null
+                    lastModifiedAt: null
+                  - subdomain: "studenta201.moraviancs.click"
+                    ipAddress: null
+                    lastModifiedAt: "2025-11-08T20:43:42Z"
+                  - subdomain: "studentc201.moraviancs.click"
+                    ipAddress: "198.51.100.7"
+                    lastModifiedAt: "2025-11-08T20:43:42Z"
+
+components:
+  schemas:
+    SubdomainEntry:
+      type: object
+      required:
+        - subdomain
+        - ipAddress
+        - lastModifiedAt
+      properties:
+        subdomain:
+          type: string
+          description: Fully qualified subdomain (student + class + TLD)
+          example: "studenta101.moraviancs.click"
+        ipAddress:
+          type: string
+          nullable: true
+          description: Currently assigned IPv4 address, `null` if no active assignment
+          example: "192.0.2.10"
+        lastModifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of the last IP change, `null` if no IP has ever been assigned
+          example: "2025-11-08T20:43:42Z"
+
+    SubdomainListResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubdomainEntry'
