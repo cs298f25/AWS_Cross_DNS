@@ -15,3 +15,6 @@ class Subdomains:
     def list_subdomains(self):
         """Return the current subdomain assignments as SubdomainAssignment tuples."""
         return list(self._storage.fetch_subdomains())
+
+    def validate_student_token(self, course, name, token):
+        return self._storage.validate_student_token(course, name, token)

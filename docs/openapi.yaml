@@ -55,9 +55,10 @@ paths:
         valid bearer token assigned to them, along with the course and student
         name in the request body. The server verifies that the token belongs to
         the specified student and that the student is enrolled in the provided
-        course before applying the change. The server does not reveal whether a
-        particular student or course exists when authorization fails; all such
-        errors return 403.
+        course before applying the change. Only IPv4 addresses are accepted; IPv6
+        addresses will be rejected with a validation error. The server does not
+        reveal whether a particular student or course exists when authorization
+        fails; all such errors return 403.
       security:
         - BearerAuth: []
       requestBody:
@@ -175,7 +176,7 @@ components:
         ipAddress:
           type: string
           format: ipv4
-          description: IPv4 address to associate with the student's subdomain
+          description: IPv4 address to associate with the student's subdomain (IPv6 is not supported)
           example: "198.51.100.7"
 
     Error:

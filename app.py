@@ -1,11 +1,25 @@
+import ipaddress
 import os
 import sys
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
 
 from database.db_storage import DatabaseStorage
 from subdomains import Subdomains
+
+MISSING_TOKEN_ERROR = {"error": "UNAUTHORIZED", "message": "Bearer token is missing"}
+INVALID_TOKEN_ERROR = {"error": "UNAUTHORIZED", "message": "Bearer token is missing or malformed"}
+INVALID_BODY_ERROR = {"error": "VALIDATION_ERROR", "message": "Request body must be a JSON object"}
+MISSING_FIELDS_ERROR = {
+    "error": "VALIDATION_ERROR",
+    "message": "course, name, and ipAddress are required",
+}
+INVALID_IP_ERROR = {"error": "VALIDATION_ERROR", "message": "ipAddress must be a valid IPv4 address"}
+FORBIDDEN_ERROR = {
+    "error": "FORBIDDEN",
+    "message": "Token does not authorize the requested student and course",
+}
 
 
 def create_app(subdomain_service):
@@ -28,6 +42,41 @@ def create_app(subdomain_service):
         ]
         return jsonify({"data": data})
 
+    @app.route("/setip", methods=["POST"])
+    def set_ip():
+        auth_header = request.headers.get("Authorization")
+        if not auth_header:
+            return jsonify(MISSING_TOKEN_ERROR), 401
+        if not auth_header.startswith("Bearer "):
+            return jsonify(INVALID_TOKEN_ERROR), 401
+        token = auth_header[len("Bearer ") :].strip()
+        if not token:
+            return jsonify(INVALID_TOKEN_ERROR), 401
+
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify(INVALID_BODY_ERROR), 400
+
+        course = payload.get("course")
+        name = payload.get("name")
+        ip_address = payload.get("ipAddress")
+
+        if not all([course, name, ip_address]):
+            return jsonify(MISSING_FIELDS_ERROR), 400
+
+        try:
+            ipaddress.IPv4Address(ip_address)
+        except ValueError:
+            return jsonify(INVALID_IP_ERROR), 400
+
+        if not subdomain_service.validate_student_token(course, name, token):
+            return jsonify(FORBIDDEN_ERROR), 403
+
+        return (
+            jsonify({"error": "NOT_IMPLEMENTED", "message": "Not implemented yet"}),
+            501,
+        )
+
     return app
 
 
@@ -35,7 +84,7 @@ if __name__ == "__main__":
     load_dotenv()
     domain_suffix = os.environ.get("DOMAIN_SUFFIX")
     if not domain_suffix:
-        print("ERROR: DOMAIN_SUFFIX environment variable must be set")
+        print("ERROR: DOMAIN_SUFFIX environment variable must be set", file=sys.stderr)
         sys.exit(1)
 
     storage = DatabaseStorage("database/dns.db", domain_suffix)

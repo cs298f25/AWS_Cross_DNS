@@ -4,6 +4,16 @@ from app import create_app
 from subdomains import Subdomains
 from in_memory_storage import InMemoryStorage
 
+MISSING_TOKEN_ERROR = {"error": "UNAUTHORIZED", "message": "Bearer token is missing"}
+MISSING_FIELD_ERROR = {"error": "VALIDATION_ERROR", "message": "course, name, and ipAddress are required"}
+INVALID_TOKEN_ERROR = {"error": "UNAUTHORIZED", "message": "Bearer token is missing or malformed"}
+INVALID_BODY_ERROR = {"error": "VALIDATION_ERROR", "message": "Request body must be a JSON object"}
+INVALID_IP_ERROR = {"error": "VALIDATION_ERROR", "message": "ipAddress must be a valid IPv4 address"}
+FORBIDDEN_ERROR = {
+    "error": "FORBIDDEN",
+    "message": "Token does not authorize the requested student and course",
+}
+
 
 @pytest.fixture
 def memory_storage():
@@ -117,3 +127,118 @@ def test_subdomains_representation_matches_seed_data(client, memory_storage):
             },
         ]
     }
+
+
+def test_setip_requires_bearer_token(client):
+    response = client.post(
+        "/setip",
+        json={"course": "101", "name": "studenta", "ipAddress": "198.51.100.7"},
+    )
+    assert response.status_code == 401
+    assert response.get_json() == MISSING_TOKEN_ERROR
+
+
+def test_setip_rejects_non_bearer_header(client):
+    response = client.post(
+        "/setip",
+        headers={"Authorization": "Token abc"},
+        json={"course": "101", "name": "studenta", "ipAddress": "198.51.100.7"},
+    )
+    assert response.status_code == 401
+    assert response.get_json() == INVALID_TOKEN_ERROR
+
+
+def test_setip_rejects_missing_token_value(client):
+    response = client.post(
+        "/setip",
+        headers={"Authorization": "Bearer "},
+        json={"course": "101", "name": "studenta", "ipAddress": "198.51.100.7"},
+    )
+    assert response.status_code == 401
+    assert response.get_json() == INVALID_TOKEN_ERROR
+
+
+def test_setip_rejects_non_object_body(client):
+    response = client.post(
+        "/setip",
+        headers={"Authorization": "Bearer token"},
+        json=["not", "an", "object"],
+    )
+    assert response.status_code == 400
+    assert response.get_json() == INVALID_BODY_ERROR
+
+
+def test_setip_requires_course(client):
+    response = client.post(
+        "/setip",
+        headers={"Authorization": "Bearer token"},
+        json={"name": "studenta", "ipAddress": "198.51.100.7"},
+    )
+    assert response.status_code == 400
+    assert response.get_json() == MISSING_FIELD_ERROR
+
+
+def test_setip_requires_name(client):
+    response = client.post(
+        "/setip",
+        headers={"Authorization": "Bearer token"},
+        json={"course": "101", "ipAddress": "198.51.100.7"},
+    )
+    assert response.status_code == 400
+    assert response.get_json() == MISSING_FIELD_ERROR
+
+
+def test_setip_requires_ip_address(client):
+    response = client.post(
+        "/setip",
+        headers={"Authorization": "Bearer token"},
+        json={"course": "101", "name": "studenta"},
+    )
+    assert response.status_code == 400
+    assert response.get_json() == MISSING_FIELD_ERROR
+
+
+def test_setip_requires_valid_ipv4(client):
+    response = client.post(
+        "/setip",
+        headers={"Authorization": "Bearer token"},
+        json={"course": "101", "name": "studenta", "ipAddress": "not-an-ip"},
+    )
+    assert response.status_code == 400
+    assert response.get_json() == INVALID_IP_ERROR
+
+
+def test_setip_rejects_unknown_token(client, memory_storage):
+    memory_storage.add_token(course="101", name="studenta", token="valid-token")
+    response = client.post(
+        "/setip",
+        headers={"Authorization": "Bearer bad-token"},
+        json={"course": "101", "name": "studenta", "ipAddress": "198.51.100.7"},
+    )
+    assert response.status_code == 403
+    assert response.get_json() == FORBIDDEN_ERROR
+
+
+def test_setip_rejects_token_for_different_student(client, memory_storage):
+    memory_storage.add_token(course="101", name="studenta", token="studenta-token")
+    memory_storage.add_token(course="101", name="studentb", token="studentb-token")
+
+    response = client.post(
+        "/setip",
+        headers={"Authorization": "Bearer studentb-token"},
+        json={"course": "101", "name": "studenta", "ipAddress": "198.51.100.7"},
+    )
+    assert response.status_code == 403
+    assert response.get_json() == FORBIDDEN_ERROR
+
+
+def test_setip_rejects_token_for_different_course(client, memory_storage):
+    memory_storage.add_token(course="101", name="studenta", token="course101-token")
+
+    response = client.post(
+        "/setip",
+        headers={"Authorization": "Bearer course101-token"},
+        json={"course": "201", "name": "studenta", "ipAddress": "198.51.100.7"},
+    )
+    assert response.status_code == 403
+    assert response.get_json() == FORBIDDEN_ERROR
