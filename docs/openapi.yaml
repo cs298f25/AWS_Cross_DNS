@@ -46,7 +46,85 @@ paths:
                     ipAddress: "198.51.100.7"
                     lastModifiedAt: "2025-11-08T20:43:42Z"
 
+  /setip:
+    post:
+      summary: Register or update a student's subdomain IP address
+      description: |
+        Students call this endpoint to register or update the IPv4 address that
+        should be associated with their subdomain. The caller must provide a
+        valid bearer token assigned to them, along with the course and student
+        name in the request body. The server verifies that the token belongs to
+        the specified student and that the student is enrolled in the provided
+        course before applying the change. The server does not reveal whether a
+        particular student or course exists when authorization fails; all such
+        errors return 403.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetIpRequest'
+            example:
+              course: "101"
+              name: "studenta"
+              ipAddress: "198.51.100.7"
+      responses:
+        '200':
+          description: IP address updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubdomainEntry'
+              example:
+                subdomain: "studenta101.moraviancs.click"
+                ipAddress: "198.51.100.7"
+                lastModifiedAt: "2025-11-09T14:12:00Z"
+        '400':
+          description: Invalid request payload (missing fields or malformed IP address)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "VALIDATION_ERROR"
+                message: "ipAddress must be a valid IPv4 address"
+        '401':
+          description: Missing or invalid bearer token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "UNAUTHORIZED"
+                message: "Bearer token is missing or invalid"
+        '403':
+          description: Authorization failed (token does not match the student or course)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "FORBIDDEN"
+                message: "Token does not authorize the requested student/course"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Bearer token authentication used by both faculty and students. For this
+        API, tokens are unique per student; the backend stores only a hash of the
+        token and verifies it on each request.
   schemas:
     SubdomainEntry:
       type: object
@@ -80,3 +158,38 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SubdomainEntry'
+
+    SetIpRequest:
+      type: object
+      required:
+        - course
+        - name
+        - ipAddress
+      properties:
+        course:
+          type: string
+          description: Course identifier (e.g., "101")
+        name:
+          type: string
+          description: Student username requesting the update
+        ipAddress:
+          type: string
+          format: ipv4
+          description: IPv4 address to associate with the student's subdomain
+          example: "198.51.100.7"
+
+    Error:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Human-readable error message
+        details:
+          type: object
+          description: Additional error details

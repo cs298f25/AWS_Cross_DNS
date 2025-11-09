@@ -1,13 +1,16 @@
+import hashlib
 import sqlite3
 
 from subdomains import SubdomainAssignment
 
 
 class DatabaseStorage:
-    """SQLite-backed storage for subdomain assignments."""
+    """SQLite-backed storage for subdomain assignments and token validation."""
 
     def __init__(self, database_path, domain_suffix):
-        self._database_path = database_path
+        if not domain_suffix:
+            raise ValueError("domain_suffix is required")
+        self._database_path = str(database_path)
         self._domain_suffix = domain_suffix
 
     def fetch_subdomains(self):
@@ -34,3 +37,21 @@ class DatabaseStorage:
             )
             for row in rows
         ]
+
+    def validate_student_token(self, course_code, student_username, token):
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        query = (
+            """
+            SELECT 1
+            FROM students
+            INNER JOIN student_tokens ON student_tokens.student_id = students.id
+            INNER JOIN subdomains ON subdomains.student_id = students.id
+            WHERE students.username = ?
+              AND student_tokens.token_hash = ?
+              AND subdomains.class_code = ?
+            LIMIT 1
+            """
+        )
+        with sqlite3.connect(self._database_path) as connection:
+            row = connection.execute(query, (student_username, token_hash, course_code)).fetchone()
+        return row is not None
