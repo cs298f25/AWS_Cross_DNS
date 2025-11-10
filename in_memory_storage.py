@@ -6,7 +6,7 @@ class InMemoryStorage:
 
     def __init__(self, assignments=None, tokens=None):
         self._assignments = list(assignments or [])
-        # tokens are stored in clear text for tests, keyed by (course, username)
+        # tokens are stored in clear text for tests, keyed by username
         self._tokens = dict(tokens or {})
 
     def add_assignment(self, *, subdomain, ip_address=None, last_modified_at=None):
@@ -18,8 +18,8 @@ class InMemoryStorage:
             )
         )
 
-    def add_token(self, *, course, name, token):
-        self._tokens[(course, name)] = token
+    def add_token(self, *, name, token):
+        self._tokens[name] = token
 
     def fetch_subdomains(self):
         return list(self._assignments)
@@ -28,6 +28,6 @@ class InMemoryStorage:
         self._assignments.clear()
         self._tokens.clear()
 
-    def validate_student_token(self, course, name, token):
-        expected = self._tokens.get((course, name))
+    def validate_student_token(self, name, token):
+        expected = self._tokens.get(name)
         return expected is not None and expected == token

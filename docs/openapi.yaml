@@ -4,11 +4,10 @@ info:
   description: |
     API for managing DNS subdomain registrations for Moravian CS students.
 
-    This API provides faculty members with the ability to manage classes and view
-    subdomain mappings, while allowing students to register and manage their own
-    subdomain IP mappings within their assigned class.
-
-    All subdomains are registered under the moraviancs.click domain.
+    Each student can create multiple labels (e.g., `web`, `blog`) that are appended
+    to their username to form a unique subdomain under the moraviancs.click domain.
+    Students can register, update, or remove the IPv4 address associated with each
+    label. Faculty can view the current mappings.
 
     All timestamps are expressed in ISO 8601 UTC format (e.g., 2025-11-08T20:43:42Z).
   version: 1.0.0
@@ -33,16 +32,16 @@ paths:
                 $ref: '#/components/schemas/SubdomainListResponse'
               example:
                 data:
-                  - subdomain: "studenta101.moraviancs.click"
+                  - subdomain: "studentaweb.moraviancs.click"
                     ipAddress: "192.0.2.10"
                     lastModifiedAt: "2025-11-08T20:43:42Z"
-                  - subdomain: "studentb101.moraviancs.click"
+                  - subdomain: "studentbweb.moraviancs.click"
                     ipAddress: null
                     lastModifiedAt: null
-                  - subdomain: "studenta201.moraviancs.click"
+                  - subdomain: "studentadb.moraviancs.click"
                     ipAddress: null
                     lastModifiedAt: "2025-11-08T20:43:42Z"
-                  - subdomain: "studentc201.moraviancs.click"
+                  - subdomain: "studentcapp.moraviancs.click"
                     ipAddress: "198.51.100.7"
                     lastModifiedAt: "2025-11-08T20:43:42Z"
 
@@ -51,14 +50,13 @@ paths:
       summary: Register or update a student's subdomain IP address
       description: |
         Students call this endpoint to register or update the IPv4 address that
-        should be associated with their subdomain. The caller must provide a
-        valid bearer token assigned to them, along with the course and student
+        should be associated with one of their labels. The caller must provide a
+        valid bearer token assigned to them, along with the label and student
         name in the request body. The server verifies that the token belongs to
-        the specified student and that the student is enrolled in the provided
-        course before applying the change. Only IPv4 addresses are accepted; IPv6
-        addresses will be rejected with a validation error. The server does not
-        reveal whether a particular student or course exists when authorization
-        fails; all such errors return 403.
+        the specified student before applying the change. Only IPv4 addresses are
+        accepted; IPv6 addresses will be rejected with a validation error. The
+        server does not reveal whether a particular student or label exists when
+        authorization fails; all such errors return 403.
       security:
         - BearerAuth: []
       requestBody:
@@ -68,8 +66,8 @@ paths:
             schema:
               $ref: '#/components/schemas/SetIpRequest'
             example:
-              course: "101"
               name: "studenta"
+              label: "web"
               ipAddress: "198.51.100.7"
       responses:
         '200':
@@ -79,7 +77,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/SubdomainEntry'
               example:
-                subdomain: "studenta101.moraviancs.click"
+                subdomain: "studentaweb.moraviancs.click"
                 ipAddress: "198.51.100.7"
                 lastModifiedAt: "2025-11-09T14:12:00Z"
         '400':
@@ -101,14 +99,14 @@ paths:
                 error: "UNAUTHORIZED"
                 message: "Bearer token is missing or invalid"
         '403':
-          description: Authorization failed (token does not match the student or course)
+          description: Authorization failed (token does not match the student)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
                 error: "FORBIDDEN"
-                message: "Token does not authorize the requested student/course"
+                message: "Token does not authorize the requested student"
         '500':
           description: Internal server error
           content:
@@ -136,8 +134,8 @@ components:
       properties:
         subdomain:
           type: string
-          description: Fully qualified subdomain (student + class + TLD)
-          example: "studenta101.moraviancs.click"
+          description: Fully qualified subdomain (username + label + TLD)
+          example: "studentaweb.moraviancs.click"
         ipAddress:
           type: string
           nullable: true
@@ -163,16 +161,16 @@ components:
     SetIpRequest:
       type: object
       required:
-        - course
         - name
+        - label
         - ipAddress
       properties:
-        course:
-          type: string
-          description: Course identifier (e.g., "101")
         name:
           type: string
           description: Student username requesting the update
+        label:
+          type: string
+          description: Student-defined label that becomes part of the subdomain
         ipAddress:
           type: string
           format: ipv4

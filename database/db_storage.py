@@ -15,16 +15,14 @@ class DatabaseStorage:
 
     def fetch_subdomains(self):
         suffix = f".{self._domain_suffix}"
-        query = (
-            """
-            SELECT students.username || subdomains.class_code || ? AS subdomain,
+        query = """
+            SELECT students.username || subdomains.label || ? AS subdomain,
                    subdomains.ip_address,
                    subdomains.last_modified_at
             FROM subdomains
             INNER JOIN students ON students.id = subdomains.student_id
-            ORDER BY subdomains.class_code ASC, students.username ASC
-            """
-        )
+            ORDER BY students.username ASC, subdomains.label ASC
+        """
         with sqlite3.connect(self._database_path) as connection:
             connection.row_factory = sqlite3.Row
             rows = connection.execute(query, (suffix,)).fetchall()
@@ -38,20 +36,16 @@ class DatabaseStorage:
             for row in rows
         ]
 
-    def validate_student_token(self, course_code, student_username, token):
+    def validate_student_token(self, student_username, token):
         token_hash = hashlib.sha256(token.encode()).hexdigest()
-        query = (
-            """
+        query = """
             SELECT 1
             FROM students
             INNER JOIN student_tokens ON student_tokens.student_id = students.id
-            INNER JOIN subdomains ON subdomains.student_id = students.id
             WHERE students.username = ?
               AND student_tokens.token_hash = ?
-              AND subdomains.class_code = ?
             LIMIT 1
-            """
-        )
+        """
         with sqlite3.connect(self._database_path) as connection:
-            row = connection.execute(query, (student_username, token_hash, course_code)).fetchone()
+            row = connection.execute(query, (student_username, token_hash)).fetchone()
         return row is not None

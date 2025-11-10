@@ -13,12 +13,12 @@ INVALID_TOKEN_ERROR = {"error": "UNAUTHORIZED", "message": "Bearer token is miss
 INVALID_BODY_ERROR = {"error": "VALIDATION_ERROR", "message": "Request body must be a JSON object"}
 MISSING_FIELDS_ERROR = {
     "error": "VALIDATION_ERROR",
-    "message": "course, name, and ipAddress are required",
+    "message": "name, label, and ipAddress are required",
 }
 INVALID_IP_ERROR = {"error": "VALIDATION_ERROR", "message": "ipAddress must be a valid IPv4 address"}
 FORBIDDEN_ERROR = {
     "error": "FORBIDDEN",
-    "message": "Token does not authorize the requested student and course",
+    "message": "Token does not authorize the requested student",
 }
 
 
@@ -57,11 +57,11 @@ def create_app(subdomain_service):
         if not isinstance(payload, dict):
             return jsonify(INVALID_BODY_ERROR), 400
 
-        course = payload.get("course")
         name = payload.get("name")
+        label = payload.get("label")
         ip_address = payload.get("ipAddress")
 
-        if not all([course, name, ip_address]):
+        if not all([name, label, ip_address]):
             return jsonify(MISSING_FIELDS_ERROR), 400
 
         try:
@@ -69,7 +69,7 @@ def create_app(subdomain_service):
         except ValueError:
             return jsonify(INVALID_IP_ERROR), 400
 
-        if not subdomain_service.validate_student_token(course, name, token):
+        if not subdomain_service.validate_student_token(name, token):
             return jsonify(FORBIDDEN_ERROR), 403
 
         return (

@@ -1,7 +1,3 @@
-INSERT INTO classes (code) VALUES
-    ('101'),
-    ('201');
-
 INSERT INTO students (username) VALUES
     ('studenta'),
     ('studentb'),
@@ -16,18 +12,17 @@ INSERT INTO student_tokens (student_id, token_hash) VALUES
     (2, '5d0d809013a4d8ed490142a66d3d87ddf8f8e2553d5672079751fb2cb44d4734'),
     (3, 'd7f8d17597d279363d5162ea6b07bf7ff3ea9a16aeb7429dd78cb529b24fc59c');
 
--- studenta in 101 with an active IP assignment
-INSERT INTO subdomains (class_code, student_id, ip_address, last_modified_at) VALUES
-    ('101', 1, '192.0.2.10', CURRENT_TIMESTAMP);
+-- studenta has two subdomains: web with an IP and db with a removed IP
+INSERT INTO subdomains (label, student_id, ip_address, last_modified_at) VALUES
+    ('web', 1, '192.0.2.10', '2025-11-08T20:43:42Z');
 
--- studentb in 101 with no assignment ever (timestamp remains NULL)
-INSERT INTO subdomains (class_code, student_id, ip_address, last_modified_at) VALUES
-    ('101', 2, NULL, CURRENT_TIMESTAMP);
+INSERT INTO subdomains (label, student_id, ip_address, last_modified_at) VALUES
+    ('db', 1, NULL, '2025-11-08T20:43:42Z');
 
--- studenta in 201 had an assignment but removed it (timestamp recorded)
-INSERT INTO subdomains (class_code, student_id, ip_address, last_modified_at) VALUES
-    ('201', 1, NULL, CURRENT_TIMESTAMP);
+-- studentb created a label but never assigned an IP (timestamp is NULL)
+INSERT INTO subdomains (label, student_id, ip_address, last_modified_at) VALUES
+    ('web', 2, NULL, NULL);
 
--- studentc in 201 with an active assignment
-INSERT INTO subdomains (class_code, student_id, ip_address, last_modified_at) VALUES
-    ('201', 3, '198.51.100.7', CURRENT_TIMESTAMP);
+-- studentc currently has an IP assigned
+INSERT INTO subdomains (label, student_id, ip_address, last_modified_at) VALUES
+    ('app', 3, '198.51.100.7', '2025-11-08T20:43:42Z');
