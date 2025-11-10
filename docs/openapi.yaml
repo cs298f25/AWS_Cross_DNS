@@ -20,9 +20,9 @@ paths:
     get:
       summary: List subdomain assignments
       description: |
-        Returns the data needed to populate the subdomain assignments table in the
-        student-facing dashboard. The table shows each student's subdomain along
-        with its current IP (if any) and the timestamp of the last modification.
+        Returns the data needed to populate the student-facing dashboard. Each student
+        receives their own table of subdomains, showing the current IPv4 assignment (if
+        any) and the timestamp of the last modification.
       responses:
         '200':
           description: Subdomain assignments retrieved successfully
@@ -32,18 +32,18 @@ paths:
                 $ref: '#/components/schemas/SubdomainListResponse'
               example:
                 data:
-                  - subdomain: "studentaweb.moraviancs.click"
-                    ipAddress: "192.0.2.10"
-                    lastModifiedAt: "2025-11-08T20:43:42Z"
-                  - subdomain: "studentbweb.moraviancs.click"
-                    ipAddress: null
-                    lastModifiedAt: null
-                  - subdomain: "studentadb.moraviancs.click"
-                    ipAddress: null
-                    lastModifiedAt: "2025-11-08T20:43:42Z"
-                  - subdomain: "studentcapp.moraviancs.click"
-                    ipAddress: "198.51.100.7"
-                    lastModifiedAt: "2025-11-08T20:43:42Z"
+                  studenta:
+                    - subdomain: "studentaweb.moraviancs.click"
+                      ipAddress: "192.0.2.10"
+                      lastModifiedAt: "2025-11-08T20:43:42Z"
+                    - subdomain: "studentadb.moraviancs.click"
+                      ipAddress: null
+                      lastModifiedAt: "2025-11-08T20:43:42Z"
+                  studentb: []
+                  studentc:
+                    - subdomain: "studentcapp.moraviancs.click"
+                      ipAddress: "198.51.100.7"
+                      lastModifiedAt: "2025-11-08T20:43:42Z"
 
   /setip:
     post:
@@ -144,8 +144,7 @@ components:
         lastModifiedAt:
           type: string
           format: date-time
-          nullable: true
-          description: Timestamp of the last IP change, `null` if no IP has ever been assigned
+          description: Timestamp of the last IP change
           example: "2025-11-08T20:43:42Z"
 
     SubdomainListResponse:
@@ -154,9 +153,12 @@ components:
         - data
       properties:
         data:
-          type: array
-          items:
-            $ref: '#/components/schemas/SubdomainEntry'
+          type: object
+          description: Map of student usernames to their subdomain assignments.
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/SubdomainEntry'
 
     SetIpRequest:
       type: object

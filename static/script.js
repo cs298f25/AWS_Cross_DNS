@@ -5,15 +5,36 @@ function formatCellValue(value) {
     return value;
 }
 
-function populateSubdomainTable(data) {
-    const tableBody = document.querySelector("#subdomain-table tbody");
-    if (!tableBody) {
-        return;
+function createStudentSection(studentId, assignments) {
+    const container = document.createElement("section");
+    container.classList.add("student-section");
+
+    const heading = document.createElement("h2");
+    heading.textContent = studentId;
+    container.appendChild(heading);
+
+    if (!assignments || assignments.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.classList.add("empty-message");
+        emptyMessage.textContent = "No subdomains registered.";
+        container.appendChild(emptyMessage);
+        return container;
     }
 
-    tableBody.innerHTML = "";
+    const table = document.createElement("table");
+    table.classList.add("subdomain-table");
 
-    data.forEach((entry) => {
+    const thead = document.createElement("thead");
+    thead.innerHTML = `
+        <tr>
+            <th>Subdomain</th>
+            <th>IP Address</th>
+            <th>Last Modified</th>
+        </tr>`;
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    assignments.forEach((entry) => {
         const row = document.createElement("tr");
 
         const subdomainCell = document.createElement("td");
@@ -29,12 +50,28 @@ function populateSubdomainTable(data) {
 
         const timestampCell = document.createElement("td");
         timestampCell.textContent = formatCellValue(entry.lastModifiedAt);
-        if (!entry.lastModifiedAt) {
-            timestampCell.classList.add("empty");
-        }
         row.appendChild(timestampCell);
 
-        tableBody.appendChild(row);
+        tbody.appendChild(row);
+    });
+
+    table.appendChild(tbody);
+    container.appendChild(table);
+    return container;
+}
+
+function renderStudentSubdomains(data) {
+    const container = document.getElementById("student-subdomains");
+    if (!container) {
+        return;
+    }
+
+    container.innerHTML = "";
+
+    const studentIds = Object.keys(data).sort();
+    studentIds.forEach((studentId) => {
+        const section = createStudentSection(studentId, data[studentId]);
+        container.appendChild(section);
     });
 }
 
@@ -47,7 +84,7 @@ function loadSubdomains() {
             return response.json();
         })
         .then((payload) => {
-            populateSubdomainTable(payload.data || []);
+            renderStudentSubdomains(payload.data || {});
         })
         .catch((error) => {
             console.error("Failed to load subdomains:", error);

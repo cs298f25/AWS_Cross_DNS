@@ -16,7 +16,8 @@ class DatabaseStorage:
     def fetch_subdomains(self):
         suffix = f".{self._domain_suffix}"
         query = """
-            SELECT students.username || subdomains.label || ? AS subdomain,
+            SELECT students.username AS student,
+                   students.username || subdomains.label || ? AS subdomain,
                    subdomains.ip_address,
                    subdomains.last_modified_at
             FROM subdomains
@@ -29,6 +30,7 @@ class DatabaseStorage:
 
         return [
             SubdomainAssignment(
+                student=row["student"],
                 subdomain=row["subdomain"],
                 ip_address=row["ip_address"],
                 last_modified_at=row["last_modified_at"],
@@ -49,3 +51,10 @@ class DatabaseStorage:
         with sqlite3.connect(self._database_path) as connection:
             row = connection.execute(query, (student_username, token_hash)).fetchone()
         return row is not None
+
+    def get_students(self):
+        query = "SELECT username FROM students ORDER BY username ASC"
+        with sqlite3.connect(self._database_path) as connection:
+            connection.row_factory = sqlite3.Row
+            rows = connection.execute(query).fetchall()
+        return [row["username"] for row in rows]

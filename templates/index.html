@@ -10,17 +10,7 @@
     <main>
         <h1>Registered Subdomain Assignments</h1>
         <p class="description">Real-time view of student-managed DNS records for the Moravian CS program.</p>
-        <table id="subdomain-table">
-            <thead>
-                <tr>
-                    <th>Subdomain</th>
-                    <th>IP Address</th>
-                    <th>Last Modified</th>
-                </tr>
-            </thead>
-            <tbody>
-            </tbody>
-        </table>
+        <div id="student-subdomains"></div>
     </main>
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>

@@ -31,15 +31,18 @@ def create_app(subdomain_service):
 
     @app.route("/subdomains", methods=["GET"])
     def list_subdomains():
-        assignments = subdomain_service.list_subdomains()
-        data = [
-            {
-                "subdomain": record.subdomain,
-                "ipAddress": record.ip_address,
-                "lastModifiedAt": record.last_modified_at,
-            }
-            for record in assignments
-        ]
+        assignments_by_student = subdomain_service.list_subdomains()
+        data = {
+            student: [
+                {
+                    "subdomain": record.subdomain,
+                    "ipAddress": record.ip_address,
+                    "lastModifiedAt": record.last_modified_at,
+                }
+                for record in records
+            ]
+            for student, records in assignments_by_student.items()
+        }
         return jsonify({"data": data})
 
     @app.route("/setip", methods=["POST"])

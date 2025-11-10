@@ -33,34 +33,42 @@ def client(subdomain_service):
         yield client
 
 
-def test_subdomains_empty_list_returns_empty_data(client):
+def test_subdomains_empty_list_returns_empty_data(client, memory_storage):
+    memory_storage.add_student("studenta")
+    memory_storage.add_student("studentb")
     response = client.get("/subdomains")
     assert response.status_code == 200
-    assert response.get_json() == {"data": []}
+    assert response.get_json() == {"data": {"studenta": [], "studentb": []}}
 
 
 def test_subdomains_single_student_without_ip(client, memory_storage):
+    memory_storage.add_student("studenta")
     memory_storage.add_assignment(
+        student="studenta",
         subdomain="studentaweb.moraviancs.click",
         ip_address=None,
-        last_modified_at=None,
+        last_modified_at="2025-11-08T20:43:42Z",
     )
 
     response = client.get("/subdomains")
     assert response.status_code == 200
     assert response.get_json() == {
-        "data": [
-            {
-                "subdomain": "studentaweb.moraviancs.click",
-                "ipAddress": None,
-                "lastModifiedAt": None,
-            }
-        ]
+        "data": {
+            "studenta": [
+                {
+                    "subdomain": "studentaweb.moraviancs.click",
+                    "ipAddress": None,
+                    "lastModifiedAt": "2025-11-08T20:43:42Z",
+                }
+            ]
+        }
     }
 
 
 def test_subdomains_single_student_with_ip(client, memory_storage):
+    memory_storage.add_student("studenta")
     memory_storage.add_assignment(
+        student="studenta",
         subdomain="studentaweb.moraviancs.click",
         ip_address="192.0.2.10",
         last_modified_at="2025-11-08T20:43:42Z",
@@ -69,33 +77,36 @@ def test_subdomains_single_student_with_ip(client, memory_storage):
     response = client.get("/subdomains")
     assert response.status_code == 200
     assert response.get_json() == {
-        "data": [
-            {
-                "subdomain": "studentaweb.moraviancs.click",
-                "ipAddress": "192.0.2.10",
-                "lastModifiedAt": "2025-11-08T20:43:42Z",
-            }
-        ]
+        "data": {
+            "studenta": [
+                {
+                    "subdomain": "studentaweb.moraviancs.click",
+                    "ipAddress": "192.0.2.10",
+                    "lastModifiedAt": "2025-11-08T20:43:42Z",
+                }
+            ]
+        }
     }
 
 
 def test_subdomains_representation_matches_seed_data(client, memory_storage):
+    memory_storage.add_student("studenta")
+    memory_storage.add_student("studentb")
+    memory_storage.add_student("studentc")
     memory_storage.add_assignment(
+        student="studenta",
         subdomain="studentaweb.moraviancs.click",
         ip_address="192.0.2.10",
         last_modified_at="2025-11-08T20:43:42Z",
     )
     memory_storage.add_assignment(
-        subdomain="studentbweb.moraviancs.click",
-        ip_address=None,
-        last_modified_at=None,
-    )
-    memory_storage.add_assignment(
+        student="studenta",
         subdomain="studentadb.moraviancs.click",
         ip_address=None,
         last_modified_at="2025-11-08T20:43:42Z",
     )
     memory_storage.add_assignment(
+        student="studentc",
         subdomain="studentcapp.moraviancs.click",
         ip_address="198.51.100.7",
         last_modified_at="2025-11-08T20:43:42Z",
@@ -104,29 +115,67 @@ def test_subdomains_representation_matches_seed_data(client, memory_storage):
     response = client.get("/subdomains")
     assert response.status_code == 200
     assert response.get_json() == {
-        "data": [
-            {
-                "subdomain": "studentaweb.moraviancs.click",
-                "ipAddress": "192.0.2.10",
-                "lastModifiedAt": "2025-11-08T20:43:42Z",
-            },
-            {
-                "subdomain": "studentbweb.moraviancs.click",
-                "ipAddress": None,
-                "lastModifiedAt": None,
-            },
-            {
-                "subdomain": "studentadb.moraviancs.click",
-                "ipAddress": None,
-                "lastModifiedAt": "2025-11-08T20:43:42Z",
-            },
-            {
-                "subdomain": "studentcapp.moraviancs.click",
-                "ipAddress": "198.51.100.7",
-                "lastModifiedAt": "2025-11-08T20:43:42Z",
-            },
-        ]
+        "data": {
+            "studenta": [
+                {
+                    "subdomain": "studentaweb.moraviancs.click",
+                    "ipAddress": "192.0.2.10",
+                    "lastModifiedAt": "2025-11-08T20:43:42Z",
+                },
+                {
+                    "subdomain": "studentadb.moraviancs.click",
+                    "ipAddress": None,
+                    "lastModifiedAt": "2025-11-08T20:43:42Z",
+                },
+            ],
+            "studentb": [],
+            "studentc": [
+                {
+                    "subdomain": "studentcapp.moraviancs.click",
+                    "ipAddress": "198.51.100.7",
+                    "lastModifiedAt": "2025-11-08T20:43:42Z",
+                },
+            ],
+        }
     }
+
+
+def test_list_subdomains_returns_empty_lists_for_all_students(memory_storage, subdomain_service):
+    memory_storage.add_student("studentb")
+    memory_storage.add_student("studenta")
+    grouped = subdomain_service.list_subdomains()
+    assert grouped == {"studentb": [], "studenta": []}
+
+
+def test_list_subdomains_groups_by_student(memory_storage, subdomain_service):
+    memory_storage.add_student("studenta")
+    memory_storage.add_student("studentb")
+    memory_storage.add_assignment(
+        student="studenta",
+        subdomain="studentaweb.moraviancs.click",
+        ip_address="192.0.2.10",
+        last_modified_at="2025-11-08T20:43:42Z",
+    )
+    memory_storage.add_assignment(
+        student="studenta",
+        subdomain="studentadb.moraviancs.click",
+        ip_address=None,
+        last_modified_at="2025-11-08T20:43:42Z",
+    )
+    memory_storage.add_assignment(
+        student="studentb",
+        subdomain="studentbweb.moraviancs.click",
+        ip_address=None,
+        last_modified_at="2025-11-08T20:43:42Z",
+    )
+
+    grouped = subdomain_service.list_subdomains()
+
+    assert set(grouped.keys()) == {"studenta", "studentb"}
+    studenta_domains = {a.subdomain for a in grouped["studenta"]}
+    assert studenta_domains == {"studentaweb.moraviancs.click", "studentadb.moraviancs.click"}
+    studentb_domains = {a.subdomain for a in grouped["studentb"]}
+    assert studentb_domains == {"studentbweb.moraviancs.click"}
 
 
 def test_setip_requires_bearer_token(client):

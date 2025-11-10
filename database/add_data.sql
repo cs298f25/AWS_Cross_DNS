@@ -19,10 +19,6 @@ INSERT INTO subdomains (label, student_id, ip_address, last_modified_at) VALUES
 INSERT INTO subdomains (label, student_id, ip_address, last_modified_at) VALUES
     ('db', 1, NULL, '2025-11-08T20:43:42Z');
 
--- studentb created a label but never assigned an IP (timestamp is NULL)
-INSERT INTO subdomains (label, student_id, ip_address, last_modified_at) VALUES
-    ('web', 2, NULL, NULL);
-
 -- studentc currently has an IP assigned
 INSERT INTO subdomains (label, student_id, ip_address, last_modified_at) VALUES
     ('app', 3, '198.51.100.7', '2025-11-08T20:43:42Z');
