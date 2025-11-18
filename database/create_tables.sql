@@ -9,8 +9,8 @@ CREATE TABLE IF NOT EXISTS subdomains (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     label TEXT NOT NULL,
     student_id INTEGER NOT NULL,
-    ip_address TEXT,
-    last_modified_at DATETIME,
+    ip_address TEXT NOT NULL,
+    last_modified_at DATETIME NOT NULL,
     FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
     UNIQUE (student_id, label)
 );

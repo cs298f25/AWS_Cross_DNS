@@ -42,10 +42,7 @@ function createStudentSection(studentId, assignments) {
         row.appendChild(subdomainCell);
 
         const ipCell = document.createElement("td");
-        ipCell.textContent = formatCellValue(entry.ipAddress);
-        if (!entry.ipAddress) {
-            ipCell.classList.add("empty");
-        }
+        ipCell.textContent = entry.ipAddress;
         row.appendChild(ipCell);
 
         const timestampCell = document.createElement("td");

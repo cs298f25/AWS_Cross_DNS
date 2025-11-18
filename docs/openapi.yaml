@@ -6,8 +6,9 @@ info:
 
     Each student can create multiple labels (e.g., `web`, `blog`) that are appended
     to their username to form a unique subdomain under the moraviancs.click domain.
-    Students can register, update, or remove the IPv4 address associated with each
-    label. Faculty can view the current mappings.
+    Students can register or update the IPv4 address associated with each label.
+    To remove a subdomain, students delete its record entirely. Faculty can view
+    the current mappings.
 
     All timestamps are expressed in ISO 8601 UTC format (e.g., 2025-11-08T20:43:42Z).
   version: 1.0.0
@@ -21,8 +22,9 @@ paths:
       summary: List subdomain assignments
       description: |
         Returns the data needed to populate the student-facing dashboard. Each student
-        receives their own table of subdomains, showing the current IPv4 assignment (if
-        any) and the timestamp of the last modification.
+        receives their own table of subdomains, showing the current IPv4 assignment
+        and the timestamp of the last modification. Subdomains only exist when they have
+        an IP address assigned; to remove a subdomain, delete its record entirely.
       responses:
         '200':
           description: Subdomain assignments retrieved successfully
@@ -35,9 +37,6 @@ paths:
                   studenta:
                     - subdomain: "studentaweb.moraviancs.click"
                       ipAddress: "192.0.2.10"
-                      lastModifiedAt: "2025-11-08T20:43:42Z"
-                    - subdomain: "studentadb.moraviancs.click"
-                      ipAddress: null
                       lastModifiedAt: "2025-11-08T20:43:42Z"
                   studentb: []
                   studentc:
@@ -138,8 +137,8 @@ components:
           example: "studentaweb.moraviancs.click"
         ipAddress:
           type: string
-          nullable: true
-          description: Currently assigned IPv4 address, `null` if no active assignment
+          format: ipv4
+          description: Currently assigned IPv4 address
           example: "192.0.2.10"
         lastModifiedAt:
           type: string
