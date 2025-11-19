@@ -87,7 +87,7 @@ def create_app(subdomain_service):
     return app
 
 
-if __name__ == "__main__":
+def launch():
     load_dotenv()
     domain_suffix = os.environ.get("DOMAIN_SUFFIX")
     if not domain_suffix:
@@ -127,5 +127,10 @@ if __name__ == "__main__":
         print(f"  Details: {e}", file=sys.stderr)
         sys.exit(1)
 
-    app = create_app(subdomain_service)
+    return create_app(subdomain_service)
+
+
+if __name__ == "__main__":
+
+    app = launch()
     app.run(port=8000, debug=True)
