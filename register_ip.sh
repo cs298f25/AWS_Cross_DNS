@@ -11,7 +11,7 @@
 USERNAME=""
 TOKEN=""
 LABEL=""
-API_URL="http://localhost:8000"  # Change this to your API server URL
+API_URL="https://webapps.cs.moravian.edu/awsdns/"  # Change this to your API server URL
 
 # Colors for output
 RED='\033[0;31m'
@@ -19,16 +19,9 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
-# Function to get public IP from EC2 metadata service
+# Function to get public IP from AWS service
 get_public_ip() {
-    # Try EC2 instance metadata service first (most reliable)
-    if curl -s --max-time 2 http://169.254.169.254/latest/meta-data/public-ipv4 > /dev/null 2>&1; then
-        curl -s --max-time 2 http://169.254.169.254/latest/meta-data/public-ipv4
-        return
-    fi
-    
-    # Fallback to external service if not on EC2
-    curl -s --max-time 5 https://api.ipify.org || curl -s --max-time 5 https://ifconfig.me
+    curl -s --max-time 5 http://checkip.amazonaws.com
 }
 
 # Prompt for values if not set

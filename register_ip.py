@@ -18,7 +18,7 @@ import urllib.parse
 USERNAME = os.environ.get("DNS_USERNAME", "")
 TOKEN = os.environ.get("DNS_TOKEN", "")
 LABEL = os.environ.get("DNS_LABEL", "")
-API_URL = os.environ.get("DNS_API_URL", "http://localhost:8000")
+API_URL = os.environ.get("DNS_API_URL", "https://webapps.cs.moravian.edu/awsdns/")
 
 # Colors for terminal output
 class Colors:
@@ -29,35 +29,14 @@ class Colors:
 
 
 def get_public_ip():
-    """Get the public IP address of the EC2 instance."""
-    # Try EC2 instance metadata service first (most reliable)
+    """Get the public IP address from AWS service."""
     try:
-        req = urllib.request.Request(
-            "http://169.254.169.254/latest/meta-data/public-ipv4",
-            headers={"User-Agent": "EC2-Metadata-Script"}
-        )
-        with urllib.request.urlopen(req, timeout=2) as response:
+        with urllib.request.urlopen("http://checkip.amazonaws.com", timeout=5) as response:
             ip = response.read().decode("utf-8").strip()
             if ip:
                 return ip
     except (urllib.error.URLError, TimeoutError):
         pass
-    
-    # Fallback to external services if not on EC2
-    services = [
-        "https://api.ipify.org",
-        "https://ifconfig.me",
-        "https://icanhazip.com",
-    ]
-    
-    for service in services:
-        try:
-            with urllib.request.urlopen(service, timeout=5) as response:
-                ip = response.read().decode("utf-8").strip()
-                if ip:
-                    return ip
-        except (urllib.error.URLError, TimeoutError):
-            continue
     
     return None
 
