@@ -2,6 +2,7 @@ import ipaddress
 import os
 import sys
 
+from botocore.exceptions import ClientError, NoCredentialsError, EndpointConnectionError
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
@@ -75,10 +76,13 @@ def create_app(subdomain_service):
         if not subdomain_service.validate_student_token(name, token):
             return jsonify(FORBIDDEN_ERROR), 403
 
-        return (
-            jsonify({"error": "NOT_IMPLEMENTED", "message": "Not implemented yet"}),
-            501,
-        )
+        try:
+            subdomain_service.set_ip(name, label, ip_address)
+            return "", 200
+        except ValueError as e:
+            return jsonify({"error": "CONFIGURATION_ERROR", "message": str(e)}), 500
+        except Exception as e:
+            return jsonify({"error": "INTERNAL_ERROR", "message": "An unexpected error occurred"}), 500
 
     return app
 
@@ -90,7 +94,38 @@ if __name__ == "__main__":
         print("ERROR: DOMAIN_SUFFIX environment variable must be set", file=sys.stderr)
         sys.exit(1)
 
-    storage = DatabaseStorage("database/dns.db", domain_suffix)
-    subdomain_service = Subdomains(storage)
+    try:
+        storage = DatabaseStorage("database/dns.db", domain_suffix)
+        subdomain_service = Subdomains(storage, domain_suffix)
+    except ValueError as e:
+        # No hosted zone found for domain
+        print(f"ERROR: {e}", file=sys.stderr)
+        sys.exit(1)
+    except NoCredentialsError:
+        print("ERROR: AWS credentials not configured. Please set AWS credentials.", file=sys.stderr)
+        print("  Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables", file=sys.stderr)
+        print("  or configure AWS credentials using 'aws configure'", file=sys.stderr)
+        sys.exit(1)
+    except EndpointConnectionError as e:
+        print("ERROR: Unable to connect to AWS Route53 service.", file=sys.stderr)
+        print(f"  Details: {e}", file=sys.stderr)
+        print("  Check your network connection and AWS service status.", file=sys.stderr)
+        sys.exit(1)
+    except ClientError as e:
+        error_code = e.response.get("Error", {}).get("Code", "Unknown")
+        error_msg = e.response.get("Error", {}).get("Message", str(e))
+        print("ERROR: AWS Route53 API error.", file=sys.stderr)
+        print(f"  Error Code: {error_code}", file=sys.stderr)
+        print(f"  Message: {error_msg}", file=sys.stderr)
+        if error_code in ["AccessDenied", "UnauthorizedOperation"]:
+            print("  This indicates missing permissions to access Route53.", file=sys.stderr)
+            print("  Ensure your AWS credentials have Route53 read permissions.", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        # Catch any other unexpected errors
+        print(f"ERROR: Failed to initialize Subdomains service: {type(e).__name__}", file=sys.stderr)
+        print(f"  Details: {e}", file=sys.stderr)
+        sys.exit(1)
+
     app = create_app(subdomain_service)
     app.run(port=8000, debug=True)

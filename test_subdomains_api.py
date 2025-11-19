@@ -3,6 +3,7 @@ import pytest
 from app import create_app
 from subdomains import Subdomains
 from in_memory_storage import InMemoryStorage
+from test_stub_subdomains import StubSubdomains
 
 MISSING_TOKEN_ERROR = {"error": "UNAUTHORIZED", "message": "Bearer token is missing"}
 MISSING_FIELD_ERROR = {"error": "VALIDATION_ERROR", "message": "name, label, and ipAddress are required"}
@@ -22,7 +23,19 @@ def memory_storage():
 
 @pytest.fixture
 def subdomain_service(memory_storage):
-    return Subdomains(memory_storage)
+    # For HTTP tests, we use the stub instead
+    # This fixture is kept for tests that need the real service
+    from unittest.mock import Mock, patch
+    mock_route53 = Mock()
+    mock_route53.list_hosted_zones_by_name.return_value = {
+        "HostedZones": [{
+            "Name": "moraviancs.click.",
+            "Id": "/hostedzone/TEST_ZONE_ID"
+        }]
+    }
+    # Patch boto3.client to return our mock
+    with patch('subdomains.boto3.client', return_value=mock_route53):
+        return Subdomains(memory_storage, "moraviancs.click")
 
 
 @pytest.fixture
@@ -256,3 +269,24 @@ def test_setip_rejects_token_for_different_label_owner(client, memory_storage):
     )
     assert response.status_code == 403
     assert response.get_json() == FORBIDDEN_ERROR
+
+
+@pytest.fixture
+def stub_subdomain_service():
+    return StubSubdomains()
+
+
+def test_setip_success_calls_subdomain_service_set_ip(stub_subdomain_service):
+    app = create_app(stub_subdomain_service)
+    app.config.update(TESTING=True)
+    with app.test_client() as test_client:
+        response = test_client.post(
+            "/setip",
+            headers={"Authorization": "Bearer valid-token"},
+            json={"name": "studenta", "label": "web", "ipAddress": "192.0.2.10"},
+        )
+        
+        assert response.status_code == 200
+        assert response.data == b""
+        assert stub_subdomain_service.set_ip_called is True
+        assert stub_subdomain_service.set_ip_args == ("studenta", "web", "192.0.2.10")

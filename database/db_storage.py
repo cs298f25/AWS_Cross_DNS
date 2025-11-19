@@ -58,3 +58,26 @@ class DatabaseStorage:
             connection.row_factory = sqlite3.Row
             rows = connection.execute(query).fetchall()
         return [row["username"] for row in rows]
+
+    def set_ip(self, student_username, label, ip_address, last_modified_at):
+        """Set or update the IP address for a student's subdomain label."""
+        with sqlite3.connect(self._database_path) as connection:
+            # Get or create the student
+            student_query = "SELECT id FROM students WHERE username = ?"
+            student_row = connection.execute(student_query, (student_username,)).fetchone()
+            if not student_row:
+                connection.execute("INSERT INTO students (username) VALUES (?)", (student_username,))
+                student_id = connection.lastrowid
+            else:
+                student_id = student_row[0]
+
+            # Insert or replace the subdomain record
+            insert_query = """
+                INSERT INTO subdomains (label, student_id, ip_address, last_modified_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(student_id, label) DO UPDATE SET
+                    ip_address = excluded.ip_address,
+                    last_modified_at = excluded.last_modified_at
+            """
+            connection.execute(insert_query, (label, student_id, ip_address, last_modified_at))
+            connection.commit()

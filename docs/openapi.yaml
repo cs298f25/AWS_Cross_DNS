@@ -71,14 +71,6 @@ paths:
       responses:
         '200':
           description: IP address updated successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SubdomainEntry'
-              example:
-                subdomain: "studentaweb.moraviancs.click"
-                ipAddress: "198.51.100.7"
-                lastModifiedAt: "2025-11-09T14:12:00Z"
         '400':
           description: Invalid request payload (missing fields or malformed IP address)
           content:

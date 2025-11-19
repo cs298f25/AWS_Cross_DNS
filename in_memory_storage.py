@@ -4,11 +4,12 @@ from subdomains import SubdomainAssignment
 class InMemoryStorage:
     """In-memory storage for tests and development."""
 
-    def __init__(self, assignments=None, tokens=None, students=None):
+    def __init__(self, assignments=None, tokens=None, students=None, domain_suffix=None):
         self._assignments = list(assignments or [])
         # tokens are stored in clear text for tests, keyed by username
         self._tokens = dict(tokens or {})
         self._students = set(students or [])
+        self._domain_suffix = domain_suffix or "moraviancs.click"
 
     def add_student(self, name):
         if name:
@@ -43,3 +44,22 @@ class InMemoryStorage:
 
     def get_students(self):
         return sorted(self._students)
+
+    def set_ip(self, student_username, label, ip_address, last_modified_at):
+        """Set or update the IP address for a student's subdomain label."""
+        self.add_student(student_username)
+        # Construct the full subdomain
+        suffix = f".{self._domain_suffix}"
+        subdomain = f"{student_username}{label}{suffix}"
+        # Remove any existing assignment with the same student and label
+        self._assignments = [
+            a for a in self._assignments
+            if not (a.student == student_username and a.subdomain == subdomain)
+        ]
+        # Add the new assignment
+        self.add_assignment(
+            student=student_username,
+            subdomain=subdomain,
+            ip_address=ip_address,
+            last_modified_at=last_modified_at,
+        )
