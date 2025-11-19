@@ -1,10 +1,12 @@
 [Unit]
-Description=Launch the Flask server
-After=network-online.target
-Wants=network-online.target
+Description=Gunicorn Flask app for AWSDNS
+After=network.target
 
 [Service]
-ExecStart=/home/ec2-user/todo_aws/.venv/bin/gunicorn --chdir /home/ec2-user/todo_aws --bind 0.0.0.0:80 "todo_app:launch()"
+WorkingDirectory=/home/awsdns/AWS_Cross_DNS
+ExecStart=/home/awsdns/AWS_Cross_DNS/.venv/bin/gunicorn --bind 127.0.0.1:8001 "app:launch()"
+Restart=always
+Environment="PATH=/home/awsdns/.local/bin:/usr/bin:/bin"
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target
