@@ -4,51 +4,51 @@
 #
 # Usage:
 #   ./register_ip.sh
-#   or set variables at the top of this script
 #
+# The script will:
+#   1. Load values from .env file if present
+#   2. Prompt for any missing values (username, label, token)
+#
+# To use a .env file, create a file named .env in the same directory
+# with the following format:
+#   USERNAME=yourusername
+#   LABEL=web
+#   TOKEN=your-bearer-token-here
+#
+# Security: Never commit .env files to version control!
 
-# Configuration - set these values or leave blank to be prompted
-USERNAME=""
-TOKEN=""
-LABEL=""
-API_URL="https://webapps.cs.moravian.edu/awsdns/"  # Change this to your API server URL
+API_URL="https://webapps.cs.moravian.edu/awsdns/"
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-NC='\033[0m' # No Color
-
-# Function to get public IP from AWS service
-get_public_ip() {
-    curl -s --max-time 5 http://checkip.amazonaws.com
-}
-
-# Prompt for values if not set
-if [ -z "$USERNAME" ]; then
-    read -p "Enter your username: " USERNAME
+# Load .env file if it exists
+if [ -f .env ]; then
+    source .env
 fi
 
-if [ -z "$TOKEN" ]; then
-    read -p "Enter your bearer token: " TOKEN
+# Prompt for values if not set (from .env or otherwise)
+if [ -z "$USERNAME" ]; then
+    read -p "Enter your username: " USERNAME
 fi
 
 if [ -z "$LABEL" ]; then
     read -p "Enter subdomain label (e.g., 'web', 'app', 'db'): " LABEL
 fi
 
+if [ -z "$TOKEN" ]; then
+    read -p "Enter your bearer token: " TOKEN
+fi
+
 # Validate inputs
 if [ -z "$USERNAME" ] || [ -z "$TOKEN" ] || [ -z "$LABEL" ]; then
-    echo -e "${RED}ERROR: Username, token, and label are all required${NC}" >&2
+    echo "ERROR: Username, token, and label are all required" >&2
     exit 1
 fi
 
 # Get public IP
 echo "Retrieving public IP address..."
-PUBLIC_IP=$(get_public_ip)
+PUBLIC_IP=$(curl -s --max-time 5 http://checkip.amazonaws.com)
 
 if [ -z "$PUBLIC_IP" ]; then
-    echo -e "${RED}ERROR: Could not determine public IP address${NC}" >&2
+    echo "ERROR: Could not determine public IP address" >&2
     exit 1
 fi
 
@@ -68,10 +68,10 @@ BODY=$(echo "$RESPONSE" | sed '$d')
 
 # Check result
 if [ "$HTTP_CODE" -eq 200 ]; then
-    echo -e "${GREEN}SUCCESS: Subdomain ${USERNAME}${LABEL} registered with IP $PUBLIC_IP${NC}"
+    echo "SUCCESS: Subdomain ${USERNAME}${LABEL} registered with IP $PUBLIC_IP"
     exit 0
 else
-    echo -e "${RED}ERROR: Registration failed (HTTP $HTTP_CODE)${NC}" >&2
+    echo "ERROR: Registration failed (HTTP $HTTP_CODE)" >&2
     if [ -n "$BODY" ]; then
         echo "$BODY" | python3 -m json.tool 2>/dev/null || echo "$BODY"
     fi
