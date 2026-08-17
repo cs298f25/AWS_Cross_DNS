@@ -2,5 +2,3 @@ flask
 gunicorn
 python-dotenv
 pytest
-moto
-boto3

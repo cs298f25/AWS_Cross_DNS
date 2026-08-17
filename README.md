@@ -1,15 +1,15 @@
+# AWS_Cross_DNS
 
-## AWS_Cross_DNS
+Students in AWS Academy cannot use Route53. This app lets them register an
+Elastic IP as a subdomain of the department zone `moraviancs.click`, so they
+have a stable hostname for CI/CD and HTTPS (Let's Encrypt).
 
-The AWS Academy Learner Lab does not allow students to
-use Route53 (DNS).  As a result, students must refer
-to resources using the long EC2 names.
+Each student gets `{username}.moraviancs.click`, where `username` comes from
+their `@moravian.edu` Google account (dots in the local-part become dashes).
+They may add up to four extra names of the form
+`{prefix}.{username}.moraviancs.click` (five records total).
 
-Moravian University owns `moraviancs.click`, and
-this web app gives students the ability to register
-the IP address of an EC2 instance as a subdomain.
+The site: [https://webapps.cs.moravian.edu/awsdns/](https://webapps.cs.moravian.edu/awsdns/)
 
-A student `coleman` in the course `298` could be
-given `coleman298.moraviancs.click`.
-
-
+This is a rebuild. The previous token-and-script system is tagged `v1-legacy`.
+See [docs/developers.md](docs/developers.md) for the step-by-step plan.

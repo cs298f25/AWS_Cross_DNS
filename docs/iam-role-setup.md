@@ -7,7 +7,7 @@ This document explains how to set up IAM credentials with minimal Route53 permis
 The application needs the following Route53 permissions:
 
 1. **`route53:ListHostedZonesByName`** - To look up the hosted zone ID during initialization
-2. **`route53:ChangeResourceRecordSets`** - To create/update DNS A records for student subdomains
+2. **`route53:ChangeResourceRecordSets`** - To create, update, and delete DNS A records for student subdomains (used in rebuild step 4)
 
 ## IAM Policy
 
