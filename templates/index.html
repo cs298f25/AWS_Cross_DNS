@@ -13,7 +13,38 @@
             Register an Elastic IP as a subdomain of
             <code>{{ domain_suffix }}</code>.
         </p>
-        <p class="status">Rebuild in progress. Student login and registration are not available yet.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        {% if current_user %}
+            <div class="account">
+                <p>
+                    Signed in as <strong>{{ current_user.name }}</strong>
+                    (<code>{{ current_user.email }}</code>).
+                </p>
+                <p>
+                    Your hostname will be
+                    <code>{{ current_user.username }}.{{ domain_suffix }}</code>.
+                </p>
+                <form action="{{ app_path('logout') }}" method="post">
+                    <button type="submit">Sign out</button>
+                </form>
+            </div>
+            <p class="status">Registration is not available yet. Sign-in is working.</p>
+        {% else %}
+            <p>
+                <a class="button" href="{{ app_path('login') }}">Sign in with Google</a>
+            </p>
+            <p class="status">Use your <code>@moravian.edu</code> Google account.</p>
+        {% endif %}
     </main>
 </body>
 </html>

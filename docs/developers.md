@@ -5,8 +5,10 @@ The previous system is tagged `v1-legacy`.
 
 ## Current step
 
-**Step 0 — Placeholder site that still deploys.** Login, DNS, and the
-registration script are not wired yet.
+**Step 1 — Google OAuth.** Homepage sign-in. DNS registration is not wired yet.
+
+Google client IDs, redirect URIs, and production `/awsdns` env vars:
+[oauth-setup.md](oauth-setup.md).
 
 ## Dev setup
 
@@ -20,7 +22,14 @@ Create a `.env` file:
 
 ```
 DOMAIN_SUFFIX=moraviancs.click
+SECRET_KEY=generate-a-long-random-string
+GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=...
 ```
+
+See [oauth-setup.md](oauth-setup.md) for how to create the Google client and
+for the extra production variables (`PUBLIC_URL_PREFIX`, `OAUTH_REDIRECT_URI`,
+and friends).
 
 Run locally:
 
@@ -50,7 +59,7 @@ is still required so the existing `.env` keeps working. `launch()` still
 returns the Flask app for gunicorn.
 
 - [x] Dev: `python app.py` → page loads; `pytest` passes.
-- [ ] Prod: deploy, open `/awsdns/`, confirm the placeholder (path prefix,
+- [x] Prod: deploy, open `/awsdns/`, confirm the placeholder (path prefix,
       systemd, reverse proxy).
 
 ### Step 1 — Google OAuth
@@ -58,11 +67,11 @@ returns the Flask app for gunicorn.
 Login / callback / logout. Session cookie. Reject non-`@moravian.edu`.
 Username = email local-part with `.` replaced by `-`.
 
-- [ ] Dev: OAuth client for `http://localhost:8000/.../callback`. Sign in,
+- [ ] Dev: OAuth client for `http://localhost:8000/auth/callback`. Sign in,
       sign out, confirm a non-Moravian account is rejected.
-- [ ] Prod: authorized redirect URI for the real `/awsdns` callback. Cookie
-      path / `APPLICATION_ROOT` as needed. Sign in on the deployed site
-      **before** building domain CRUD.
+- [ ] Prod: `OAUTH_REDIRECT_URI` and Google console URI
+      `https://webapps.cs.moravian.edu/awsdns/auth/callback`. Cookie path
+      `/awsdns`. Sign in on the deployed site **before** building domain CRUD.
 
 ### Step 2 — Data model (no Route53)
 

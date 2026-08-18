@@ -12,4 +12,5 @@ They may add up to four extra names of the form
 The site: [https://webapps.cs.moravian.edu/awsdns/](https://webapps.cs.moravian.edu/awsdns/)
 
 This is a rebuild. The previous token-and-script system is tagged `v1-legacy`.
-See [docs/developers.md](docs/developers.md) for the step-by-step plan.
+See [docs/developers.md](docs/developers.md) for the step-by-step plan and
+[docs/oauth-setup.md](docs/oauth-setup.md) for Google sign-in.

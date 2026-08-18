@@ -47,11 +47,57 @@ p.description {
 }
 
 p.status {
-    margin: 0;
+    margin: 1.5rem 0 0;
     padding: 1rem 1.25rem;
     border-radius: 12px;
     border: 1px solid var(--border-color);
     background: rgba(255, 255, 255, 0.85);
+}
+
+.flashes {
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+}
+
+.flash {
+    padding: 0.85rem 1.1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+}
+
+.flash-error {
+    background: #fdecea;
+    border-color: #f5c2c0;
+    color: #8a1f17;
+}
+
+.account {
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.account p {
+    margin: 0 0 0.75rem;
+}
+
+.account form {
+    margin: 0;
+}
+
+.button,
+button {
+    display: inline-block;
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent-color);
+    color: #fff;
+    font-size: 1rem;
+    text-decoration: none;
+    cursor: pointer;
 }
 
 code {

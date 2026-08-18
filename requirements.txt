@@ -2,3 +2,5 @@ flask
 gunicorn
 python-dotenv
 pytest
+Authlib
+requests
