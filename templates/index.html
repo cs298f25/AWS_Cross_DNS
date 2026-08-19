@@ -31,14 +31,71 @@
                     (<code>{{ current_user.email }}</code>).
                 </p>
                 <p>
-                    Your hostname will be
-                    <code>{{ current_user.username }}.{{ domain_suffix }}</code>.
+                    Your primary hostname is
+                    <code>{{ current_user.username }}.{{ domain_suffix }}</code>
+                    (leave prefix blank). Extra names look like
+                    <code>db.{{ current_user.username }}.{{ domain_suffix }}</code>.
                 </p>
                 <form action="{{ url_for('logout') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button type="submit">Sign out</button>
                 </form>
             </div>
-            <p class="status">Registration is not available yet. Sign-in is working.</p>
+
+            {% if domains %}
+                <table class="domain-table">
+                    <thead>
+                        <tr>
+                            <th>Hostname</th>
+                            <th>IP address</th>
+                            <th>Updated</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for domain in domains %}
+                            <tr>
+                                <td><code>{{ domain.fqdn }}</code></td>
+                                <td>
+                                    <form class="inline" action="{{ url_for('update_domain_ip', domain_id=domain.id) }}" method="post">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="text" name="ip_address" value="{{ domain.ip_address }}" required>
+                                        <button type="submit">Save IP</button>
+                                    </form>
+                                </td>
+                                <td>{{ domain.last_modified_at }}</td>
+                                <td>
+                                    <form class="inline" action="{{ url_for('delete_domain', domain_id=domain.id) }}" method="post">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button type="submit" class="danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="status">No hostnames yet. Add one below. These are stored now; Route53 goes live in the next step.</p>
+            {% endif %}
+
+            {% if domains|length < domain_cap %}
+                <h2>Add a hostname</h2>
+                <form class="add-domain" action="{{ url_for('add_domain') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <label>
+                        Prefix (optional)
+                        <input type="text" name="prefix" placeholder="db" autocomplete="off">
+                    </label>
+                    <label>
+                        IPv4 address
+                        <input type="text" name="ip_address" placeholder="192.0.2.10" required>
+                    </label>
+                    <button type="submit">Add</button>
+                </form>
+                <p class="hint">{{ domains|length }} of {{ domain_cap }} used.</p>
+            {% else %}
+                <p class="status">You already have {{ domain_cap }} hostnames (the maximum).</p>
+            {% endif %}
         {% else %}
             <p>
                 <a class="button" href="{{ url_for('login') }}">Sign in with Google</a>

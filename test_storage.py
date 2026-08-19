@@ -48,3 +48,56 @@ def test_schema_includes_domains_and_api_tokens(tmp_path):
             )
         }
     assert {"users", "domains", "api_tokens"} <= names
+
+
+def _user(storage):
+    return storage.upsert_user("colemanb@moravian.edu", "colemanb", "Ben Coleman")
+
+
+def test_add_and_list_domains(tmp_path):
+    storage = Storage(tmp_path / "dns.db")
+    user = _user(storage)
+    storage.add_domain(user["id"], "", "colemanb.moraviancs.click", "192.0.2.10")
+    storage.add_domain(user["id"], "db", "db.colemanb.moraviancs.click", "192.0.2.11")
+    domains = storage.list_domains(user["id"])
+    assert [d["fqdn"] for d in domains] == [
+        "colemanb.moraviancs.click",
+        "db.colemanb.moraviancs.click",
+    ]
+
+
+def test_add_domain_rejects_duplicate_and_cap(tmp_path):
+    storage = Storage(tmp_path / "dns.db")
+    user = _user(storage)
+    storage.add_domain(user["id"], "", "colemanb.moraviancs.click", "192.0.2.10")
+    try:
+        storage.add_domain(user["id"], "", "colemanb.moraviancs.click", "192.0.2.99")
+        assert False, "expected ValueError"
+    except ValueError as exc:
+        assert "already" in str(exc).lower()
+
+    for i in range(4):
+        storage.add_domain(
+            user["id"], f"n{i}", f"n{i}.colemanb.moraviancs.click", "192.0.2.10"
+        )
+    try:
+        storage.add_domain(user["id"], "n4", "n4.colemanb.moraviancs.click", "192.0.2.10")
+        assert False, "expected cap error"
+    except ValueError as exc:
+        assert "5" in str(exc)
+
+
+def test_update_and_delete_domain_are_scoped_to_owner(tmp_path):
+    storage = Storage(tmp_path / "dns.db")
+    owner = _user(storage)
+    other = storage.upsert_user("other@moravian.edu", "other", "Other")
+    domain = storage.add_domain(owner["id"], "", "colemanb.moraviancs.click", "192.0.2.10")
+    try:
+        storage.update_ip(other["id"], domain["id"], "192.0.2.99")
+        assert False, "expected ValueError"
+    except ValueError:
+        pass
+    updated = storage.update_ip(owner["id"], domain["id"], "192.0.2.99")
+    assert updated["ip_address"] == "192.0.2.99"
+    storage.delete_domain(owner["id"], domain["id"])
+    assert storage.list_domains(owner["id"]) == []

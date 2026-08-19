@@ -3,6 +3,8 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
+from names import DOMAIN_CAP
+
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 
@@ -74,3 +76,86 @@ class Storage:
                 "username": username,
                 "name": display_name,
             }
+
+    def list_domains(self, user_id):
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, prefix, fqdn, ip_address, last_modified_at
+                FROM domains
+                WHERE user_id = ?
+                ORDER BY prefix = '' DESC, prefix ASC
+                """,
+                (user_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def count_domains(self, user_id):
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT COUNT(*) AS n FROM domains WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+        return row["n"]
+
+    def add_domain(self, user_id, prefix, fqdn, ip_address):
+        now = utc_now()
+        with self._connect() as connection:
+            count = connection.execute(
+                "SELECT COUNT(*) AS n FROM domains WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()["n"]
+            if count >= DOMAIN_CAP:
+                raise ValueError("You can have at most 5 hostnames.")
+            try:
+                cursor = connection.execute(
+                    """
+                    INSERT INTO domains (user_id, prefix, fqdn, ip_address, last_modified_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (user_id, prefix, fqdn, ip_address, now),
+                )
+                connection.commit()
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("That hostname is already registered.") from exc
+            return {
+                "id": cursor.lastrowid,
+                "prefix": prefix,
+                "fqdn": fqdn,
+                "ip_address": ip_address,
+                "last_modified_at": now,
+            }
+
+    def update_ip(self, user_id, domain_id, ip_address):
+        now = utc_now()
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE domains
+                SET ip_address = ?, last_modified_at = ?
+                WHERE id = ? AND user_id = ?
+                """,
+                (ip_address, now, domain_id, user_id),
+            )
+            connection.commit()
+            if cursor.rowcount != 1:
+                raise ValueError("Domain not found.")
+            row = connection.execute(
+                """
+                SELECT id, prefix, fqdn, ip_address, last_modified_at
+                FROM domains
+                WHERE id = ? AND user_id = ?
+                """,
+                (domain_id, user_id),
+            ).fetchone()
+        return dict(row)
+
+    def delete_domain(self, user_id, domain_id):
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM domains WHERE id = ? AND user_id = ?",
+                (domain_id, user_id),
+            )
+            connection.commit()
+            if cursor.rowcount != 1:
+                raise ValueError("Domain not found.")

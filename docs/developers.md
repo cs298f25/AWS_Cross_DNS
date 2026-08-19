@@ -5,7 +5,7 @@ The previous system is tagged `v1-legacy`.
 
 ## Current step
 
-**Step 2 — Data model.** Login writes a `users` row. No domain UI or Route53 yet.
+**Step 3 — Student pages (database only).** Add / change IP / delete. Route53 is not wired yet.
 
 Google sign-in: [oauth-setup.md](oauth-setup.md). Nginx: [nginx.md](nginx.md).
 
@@ -87,8 +87,8 @@ Username = email local-part with `.` replaced by `-`.
 SQLite: users, domains, API token hashes (empty until Generate). FQDN is
 `{username}.{zone}` or `{prefix}.{username}.{zone}`. Cap 5. Reserved prefixes.
 
-- [ ] Dev: login creates a `users` row; username sanitization has a unit test.
-- [ ] Prod: login still works; a row appears in the server DB. No DNS changes.
+- [x] Dev: login creates a `users` row; username sanitization has a unit test.
+- [x] Prod: login still works; a row appears in the server DB. No DNS changes.
 
 ### Step 3 — Student pages against the DB only
 

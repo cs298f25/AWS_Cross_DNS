@@ -72,6 +72,12 @@ p.status {
     color: #8a1f17;
 }
 
+.flash-info {
+    background: #e8f1fb;
+    border-color: #b5d0ee;
+    color: #0b3d6e;
+}
+
 .account {
     padding: 1rem 1.25rem;
     border-radius: 12px;
@@ -87,6 +93,72 @@ p.status {
     margin: 0;
 }
 
+h2 {
+    margin: 2rem 0 1rem;
+    font-size: 1.2rem;
+    color: var(--accent-color);
+}
+
+.domain-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1.5rem;
+}
+
+.domain-table th,
+.domain-table td {
+    padding: 0.75rem 0.5rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+}
+
+form.inline {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0;
+}
+
+form.inline input[type="text"] {
+    width: 10rem;
+}
+
+.add-domain {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-end;
+}
+
+.add-domain label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+}
+
+.add-domain input[type="text"] {
+    min-width: 10rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font: inherit;
+}
+
+form.inline input[type="text"] {
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font: inherit;
+}
+
+.hint {
+    margin-top: 0.75rem;
+    color: rgba(31, 45, 61, 0.7);
+    font-size: 0.9rem;
+}
+
 .button,
 button {
     display: inline-block;
@@ -98,6 +170,10 @@ button {
     font-size: 1rem;
     text-decoration: none;
     cursor: pointer;
+}
+
+button.danger {
+    background: #8a1f17;
 }
 
 code {

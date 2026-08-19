@@ -1,4 +1,4 @@
-from names import DOMAIN_CAP, fqdn_for, is_reserved_label, is_valid_prefix
+from names import DOMAIN_CAP, fqdn_for, is_reserved_label, is_valid_prefix, normalize_prefix, parse_ipv4
 
 
 def test_domain_cap_is_five():
@@ -32,3 +32,10 @@ def test_reserved_labels():
     assert not is_valid_prefix("awsdns")
     assert not is_valid_prefix("www")
     assert is_valid_prefix("myapp")
+
+
+def test_normalize_prefix_and_parse_ipv4():
+    assert normalize_prefix(" DB ") == "db"
+    assert parse_ipv4("192.0.2.10") == "192.0.2.10"
+    assert parse_ipv4("999.0.0.1") is None
+    assert parse_ipv4("2001:db8::1") is None

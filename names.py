@@ -1,3 +1,4 @@
+import ipaddress
 import re
 
 DOMAIN_CAP = 5
@@ -47,3 +48,14 @@ def fqdn_for(username, prefix, zone):
     if prefix:
         return f"{prefix}.{username}.{zone}"
     return f"{username}.{zone}"
+
+
+def normalize_prefix(value):
+    return (value or "").strip().lower()
+
+
+def parse_ipv4(value):
+    try:
+        return str(ipaddress.IPv4Address((value or "").strip()))
+    except ValueError:
+        return None

@@ -13,6 +13,18 @@ def make_app(tmp_path, **extra):
     return create_app("moraviancs.click", extra_config=config)
 
 
+def signed_in_client(tmp_path):
+    app = make_app(tmp_path)
+    user = app.extensions["storage"].upsert_user(
+        "colemanb@moravian.edu", "colemanb", "Ben Coleman"
+    )
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["user"] = user
+        sess["csrf_token"] = "test-csrf"
+    return client
+
+
 def test_index_shows_sign_in_when_logged_out(tmp_path):
     client = make_app(tmp_path).test_client()
     response = client.get("/")
@@ -48,7 +60,12 @@ def test_logout_clears_session(tmp_path):
             "username": "colemanb",
             "name": "Ben Coleman",
         }
-    response = client.post("/logout", follow_redirects=True)
+        sess["csrf_token"] = "test-csrf"
+    response = client.post(
+        "/logout",
+        data={"csrf_token": "test-csrf"},
+        follow_redirects=True,
+    )
     assert response.status_code == 200
     assert b"Sign in with Google" in response.data
 
@@ -81,3 +98,72 @@ def test_login_upserts_user_into_database(tmp_path):
         "colemanb@moravian.edu", "colemanb", "Ben Coleman"
     )
     assert again["id"] == 1
+
+
+def test_add_list_update_and_delete_domain(tmp_path):
+    client = signed_in_client(tmp_path)
+    response = client.post(
+        "/domains",
+        data={
+            "csrf_token": "test-csrf",
+            "prefix": "",
+            "ip_address": "192.0.2.10",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"colemanb.moraviancs.click" in response.data
+    assert b"192.0.2.10" in response.data
+
+    response = client.post(
+        "/domains",
+        data={
+            "csrf_token": "test-csrf",
+            "prefix": "db",
+            "ip_address": "192.0.2.11",
+        },
+        follow_redirects=True,
+    )
+    assert b"db.colemanb.moraviancs.click" in response.data
+
+    response = client.post(
+        "/domains/1/ip",
+        data={"csrf_token": "test-csrf", "ip_address": "192.0.2.99"},
+        follow_redirects=True,
+    )
+    assert b"192.0.2.99" in response.data
+
+    response = client.post(
+        "/domains/1/delete",
+        data={"csrf_token": "test-csrf"},
+        follow_redirects=True,
+    )
+    assert b"Hostname removed" in response.data
+    assert b"db.colemanb.moraviancs.click" in response.data
+    assert b"192.0.2.99" not in response.data
+
+
+def test_add_domain_rejects_bad_ip_and_requires_login(tmp_path):
+    client = signed_in_client(tmp_path)
+    response = client.post(
+        "/domains",
+        data={
+            "csrf_token": "test-csrf",
+            "prefix": "",
+            "ip_address": "not-an-ip",
+        },
+        follow_redirects=True,
+    )
+    assert b"valid IPv4" in response.data
+
+    guest = make_app(tmp_path).test_client()
+    response = guest.post(
+        "/domains",
+        data={
+            "csrf_token": "test-csrf",
+            "prefix": "",
+            "ip_address": "192.0.2.10",
+        },
+        follow_redirects=True,
+    )
+    assert b"Sign in" in response.data

@@ -1,15 +1,28 @@
 import os
+import secrets
 import sys
+from functools import wraps
 from pathlib import Path
 
 from authlib.integrations.base_client.errors import OAuthError
 from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
-from flask import Flask, current_app, flash, redirect, render_template, session, url_for
+from flask import (
+    Flask,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from database.storage import Storage
 from identity import user_from_google_userinfo
+from names import DOMAIN_CAP, fqdn_for, is_reserved_label, is_valid_prefix, normalize_prefix, parse_ipv4
 
 DEFAULT_DATABASE_PATH = Path(__file__).resolve().parent / "database" / "dns.db"
 
@@ -54,13 +67,41 @@ def create_app(domain_suffix, extra_config=None):
     )
     app.extensions["oauth"] = oauth
 
+    def login_required(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if not session.get("user"):
+                flash("Sign in to manage your hostnames.", "error")
+                return redirect(url_for("index"))
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    def check_csrf():
+        token = request.form.get("csrf_token", "")
+        if not token or token != session.get("csrf_token"):
+            abort(400)
+
     @app.context_processor
     def inject_helpers():
-        return {"current_user": session.get("user")}
+        if "csrf_token" not in session:
+            session["csrf_token"] = secrets.token_hex(16)
+        return {
+            "current_user": session.get("user"),
+            "csrf_token": session.get("csrf_token"),
+            "domain_cap": DOMAIN_CAP,
+        }
 
     @app.route("/")
     def index():
-        return render_template("index.html", domain_suffix=app.config["DOMAIN_SUFFIX"])
+        domains = []
+        if session.get("user"):
+            domains = storage.list_domains(session["user"]["id"])
+        return render_template(
+            "index.html",
+            domain_suffix=app.config["DOMAIN_SUFFIX"],
+            domains=domains,
+        )
 
     @app.route("/login")
     def login():
@@ -98,7 +139,62 @@ def create_app(domain_suffix, extra_config=None):
 
     @app.route("/logout", methods=["POST"])
     def logout():
+        check_csrf()
         session.clear()
+        return redirect(url_for("index"))
+
+    @app.route("/domains", methods=["POST"])
+    @login_required
+    def add_domain():
+        check_csrf()
+        user = session["user"]
+        prefix = normalize_prefix(request.form.get("prefix"))
+        ip_address = parse_ipv4(request.form.get("ip_address"))
+        if ip_address is None:
+            flash("Enter a valid IPv4 address.", "error")
+            return redirect(url_for("index"))
+        if not is_valid_prefix(prefix):
+            flash("Prefix must be a lowercase DNS label, or blank for your primary hostname.", "error")
+            return redirect(url_for("index"))
+        if prefix == "" and is_reserved_label(user["username"]):
+            flash("That username cannot be used as a public hostname.", "error")
+            return redirect(url_for("index"))
+
+        fqdn = fqdn_for(user["username"], prefix, app.config["DOMAIN_SUFFIX"])
+        try:
+            storage.add_domain(user["id"], prefix, fqdn, ip_address)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("index"))
+        flash(f"Saved {fqdn}. DNS will go live in a later step.", "info")
+        return redirect(url_for("index"))
+
+    @app.route("/domains/<int:domain_id>/ip", methods=["POST"])
+    @login_required
+    def update_domain_ip(domain_id):
+        check_csrf()
+        ip_address = parse_ipv4(request.form.get("ip_address"))
+        if ip_address is None:
+            flash("Enter a valid IPv4 address.", "error")
+            return redirect(url_for("index"))
+        try:
+            storage.update_ip(session["user"]["id"], domain_id, ip_address)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("index"))
+        flash("IP address updated.", "info")
+        return redirect(url_for("index"))
+
+    @app.route("/domains/<int:domain_id>/delete", methods=["POST"])
+    @login_required
+    def delete_domain(domain_id):
+        check_csrf()
+        try:
+            storage.delete_domain(session["user"]["id"], domain_id)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("index"))
+        flash("Hostname removed.", "info")
         return redirect(url_for("index"))
 
     return app
