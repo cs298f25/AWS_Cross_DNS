@@ -5,8 +5,9 @@ The previous system is tagged `v1-legacy`.
 
 ## Current step
 
-**Step 5 — Faculty view.** Same homepage as students; admins get a Faculty
-view link. Set `ADMIN_EMAILS` in `.env` (see [oauth-setup.md](oauth-setup.md)).
+**Step 5 — Faculty view.** Same homepage as students; admins get a muted
+`faculty view` / `student view` toggle in the top-right (outside the card).
+Set `ADMIN_EMAILS` in `.env` (see [oauth-setup.md](oauth-setup.md)).
 
 Google sign-in: [oauth-setup.md](oauth-setup.md). Nginx: [nginx.md](nginx.md).
 

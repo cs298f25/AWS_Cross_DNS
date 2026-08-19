@@ -7,6 +7,9 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+    {% if is_admin %}
+        <a class="view-toggle" href="{{ url_for('faculty') }}">faculty view</a>
+    {% endif %}
     <main>
         <h1>Moravian CS DNS</h1>
         <p class="description">
@@ -95,12 +98,6 @@
                 <p class="hint">{{ domains|length }} of {{ domain_cap }} used.</p>
             {% else %}
                 <p class="status">You already have {{ domain_cap }} hostnames (the maximum).</p>
-            {% endif %}
-
-            {% if is_admin %}
-                <footer>
-                    <a href="{{ url_for('faculty') }}">Faculty view</a>
-                </footer>
             {% endif %}
         {% else %}
             <p>

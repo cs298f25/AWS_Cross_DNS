@@ -75,8 +75,8 @@ ADMIN_EMAILS=you@moravian.edu
   `deploy/awsdns.conf` already sends those headers. Needed if Flask ever
   builds an absolute URL itself; the explicit `OAUTH_REDIRECT_URI` covers
   the Google callback.
-- `ADMIN_EMAILS` — comma-separated campus emails that see a **Faculty view**
-  link (everyone else's hostnames, with delete). Extra faculty later means
+- `ADMIN_EMAILS` — comma-separated campus emails that see a muted **faculty view**
+  / **student view** toggle (everyone else's hostnames, with delete). Extra faculty later means
   adding another email here, not a UI. You can set this in local `.env` too.
 
 

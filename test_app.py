@@ -172,7 +172,7 @@ def test_add_domain_rejects_bad_ip_and_requires_login(tmp_path):
 def test_faculty_link_only_for_admins(tmp_path):
     student = signed_in_client(tmp_path)
     response = student.get("/")
-    assert b"Faculty view" not in response.data
+    assert b"faculty view" not in response.data
 
     app = make_app(tmp_path, ADMIN_EMAILS="colemanb@moravian.edu")
     user = app.extensions["storage"].upsert_user(
@@ -183,7 +183,7 @@ def test_faculty_link_only_for_admins(tmp_path):
         sess["user"] = user
         sess["csrf_token"] = "test-csrf"
     response = client.get("/")
-    assert b"Faculty view" in response.data
+    assert b"faculty view" in response.data
     assert b'href="/faculty"' in response.data
 
 
@@ -210,7 +210,8 @@ def test_faculty_view_lists_other_users_and_rejects_students(tmp_path):
     response = client.get("/faculty")
     assert response.status_code == 200
     assert b"other.moraviancs.click" in response.data
-    assert b"My hostnames" in response.data
+    assert b"student view" in response.data
+    assert b'href="/"' in response.data
 
     response = client.post(
         "/faculty/domains/1/delete",

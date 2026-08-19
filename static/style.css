@@ -22,6 +22,22 @@ body {
     color: #1f2d3d;
 }
 
+.view-toggle {
+    position: fixed;
+    top: 1rem;
+    right: 1.25rem;
+    z-index: 1;
+    font-size: 0.8rem;
+    color: rgba(31, 45, 61, 0.4);
+    text-decoration: none;
+}
+
+.view-toggle:hover,
+.view-toggle:focus {
+    color: rgba(31, 45, 61, 0.7);
+    text-decoration: underline;
+}
+
 main {
     width: 100%;
     max-width: var(--page-max-width);
@@ -91,15 +107,6 @@ p.status {
 
 .account form {
     margin: 0;
-}
-
-.nav {
-    margin: 0.75rem 0 0;
-}
-
-.nav a {
-    color: var(--accent-color);
-    font-weight: 600;
 }
 
 .student-section {
@@ -191,22 +198,6 @@ button {
 
 button.danger {
     background: #8a1f17;
-}
-
-footer {
-    margin-top: 2.5rem;
-    font-size: 0.8rem;
-}
-
-footer a {
-    color: rgba(31, 45, 61, 0.4);
-    text-decoration: none;
-}
-
-footer a:hover,
-footer a:focus {
-    color: rgba(31, 45, 61, 0.7);
-    text-decoration: underline;
 }
 
 code {
