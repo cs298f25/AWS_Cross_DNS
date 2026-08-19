@@ -7,31 +7,11 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <a class="view-toggle" href="{{ url_for('index') }}">student view</a>
+    {% set view_toggle = {"href": url_for("index"), "label": "student view"} %}
+    {% include "_session.html" %}
     <main>
         <h1>Moravian CS DNS</h1>
-        <p class="description">Faculty view — all registered hostnames.</p>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <ul class="flashes">
-                    {% for category, message in messages %}
-                        <li class="flash flash-{{ category }}">{{ message }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-        {% endwith %}
-
-        <div class="account">
-            <p>
-                Signed in as <strong>{{ current_user.name }}</strong>
-                (<code>{{ current_user.email }}</code>).
-            </p>
-            <form action="{{ url_for('logout') }}" method="post">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <button type="submit">Sign out</button>
-            </form>
-        </div>
+        <p class="description">All registered hostnames.</p>
 
         {% for entry in roster %}
             <section class="student-section">

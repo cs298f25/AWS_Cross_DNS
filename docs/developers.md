@@ -36,7 +36,12 @@ DOMAIN_SUFFIX=moraviancs.click
 SECRET_KEY=generate-a-long-random-string
 GOOGLE_CLIENT_ID=....apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=...
+ADMIN_EMAILS=you@moravian.edu
 ```
+
+`ADMIN_EMAILS` is a comma-separated list of campus emails that get the
+faculty view (everyone else's hostnames, with delete). Extra faculty later
+means adding another email here, not a UI. Set the same key in production.
 
 See [oauth-setup.md](oauth-setup.md) for how to create the Google client and
 production env vars. See [nginx.md](nginx.md) to put the app on

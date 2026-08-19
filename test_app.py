@@ -46,7 +46,9 @@ def test_index_shows_signed_in_user(tmp_path):
         }
     response = client.get("/")
     assert response.status_code == 200
-    assert b"colemanb@moravian.edu" in response.data
+    assert b"This system allows Moravian students to" in response.data
+    assert b"Elastic IP" not in response.data
+    assert b"Signed in as" in response.data
     assert b"colemanb.moraviancs.click" in response.data
     assert b"Sign out" in response.data
 

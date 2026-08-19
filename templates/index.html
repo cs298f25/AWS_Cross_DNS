@@ -7,43 +7,23 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    {% if is_admin %}
-        <a class="view-toggle" href="{{ url_for('faculty') }}">faculty view</a>
-    {% endif %}
+    {% set view_toggle = {"href": url_for("faculty"), "label": "faculty view"} if is_admin else none %}
+    {% include "_session.html" %}
     <main>
         <h1>Moravian CS DNS</h1>
         <p class="description">
-            Register an Elastic IP as a subdomain of
-            <code>{{ domain_suffix }}</code>.
+            This system allows Moravian students to register any IP address as a
+            hostname under <code>{{ domain_suffix }}</code>.
         </p>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <ul class="flashes">
-                    {% for category, message in messages %}
-                        <li class="flash flash-{{ category }}">{{ message }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-        {% endwith %}
-
         {% if current_user %}
-            <div class="account">
-                <p>
-                    Signed in as <strong>{{ current_user.name }}</strong>
-                    (<code>{{ current_user.email }}</code>).
-                </p>
-                <p>
-                    Your primary hostname is
-                    <code>{{ current_user.username }}.{{ domain_suffix }}</code>
-                    (leave prefix blank). Extra names look like
-                    <code>db.{{ current_user.username }}.{{ domain_suffix }}</code>.
-                </p>
-                <form action="{{ url_for('logout') }}" method="post">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button type="submit">Sign out</button>
-                </form>
-            </div>
+            <p class="howto">
+                Your base domain is
+                <code>{{ current_user.username }}.{{ domain_suffix }}</code>.
+                Leave the prefix blank to use that name, or add a prefix to create
+                a subdomain such as
+                <code>db.{{ current_user.username }}.{{ domain_suffix }}</code>.
+            </p>
 
             {% if domains %}
                 <table class="domain-table">
@@ -78,7 +58,7 @@
                     </tbody>
                 </table>
             {% else %}
-                <p class="status">No hostnames yet. Add one below to create a DNS A record.</p>
+                <p class="status">No hostnames yet. Add one below to create a DNS record.</p>
             {% endif %}
 
             {% if domains|length < domain_cap %}

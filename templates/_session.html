@@ -1,0 +1,25 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if current_user or messages %}
+        <header class="page-header">
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if current_user %}
+                <aside class="session">
+                    <p>Signed in as <strong>{{ current_user.username }}</strong></p>
+                    <form action="{{ url_for('logout') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit">Sign out</button>
+                    </form>
+                    {% if view_toggle %}
+                        <a class="view-toggle" href="{{ view_toggle.href }}">{{ view_toggle.label }}</a>
+                    {% endif %}
+                </aside>
+            {% endif %}
+        </header>
+    {% endif %}
+{% endwith %}
