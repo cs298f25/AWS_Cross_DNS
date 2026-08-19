@@ -1,5 +1,6 @@
 import os
 import sys
+from pathlib import Path
 
 from authlib.integrations.base_client.errors import OAuthError
 from authlib.integrations.flask_client import OAuth
@@ -7,7 +8,10 @@ from dotenv import load_dotenv
 from flask import Flask, current_app, flash, redirect, render_template, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from database.storage import Storage
 from identity import user_from_google_userinfo
+
+DEFAULT_DATABASE_PATH = Path(__file__).resolve().parent / "database" / "dns.db"
 
 
 def _env_flag(name, default=False):
@@ -29,6 +33,13 @@ def create_app(domain_suffix, extra_config=None):
     app.config["SESSION_COOKIE_SECURE"] = _env_flag("SESSION_COOKIE_SECURE")
     if extra_config:
         app.config.update(extra_config)
+
+    database_path = app.config.get("DATABASE_PATH") or os.environ.get(
+        "DATABASE_PATH", DEFAULT_DATABASE_PATH
+    )
+    app.config["DATABASE_PATH"] = str(database_path)
+    storage = Storage(app.config["DATABASE_PATH"])
+    app.extensions["storage"] = storage
 
     if _env_flag("PROXY_FIX") or app.config.get("PROXY_FIX"):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=0)
@@ -73,8 +84,16 @@ def create_app(domain_suffix, extra_config=None):
             flash(error, "error")
             return redirect(url_for("index"))
 
+        try:
+            record = current_app.extensions["storage"].upsert_user(
+                user["email"], user["username"], user["name"]
+            )
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("index"))
+
         session.clear()
-        session["user"] = user
+        session["user"] = record
         return redirect(url_for("index"))
 
     @app.route("/logout", methods=["POST"])

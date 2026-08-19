@@ -5,11 +5,19 @@ The previous system is tagged `v1-legacy`.
 
 ## Current step
 
-**Step 1 — Google OAuth.** Homepage sign-in. DNS registration is not wired yet.
+**Step 2 — Data model.** Login writes a `users` row. No domain UI or Route53 yet.
 
-Google client IDs and redirect URIs: [oauth-setup.md](oauth-setup.md).
+Google sign-in: [oauth-setup.md](oauth-setup.md). Nginx: [nginx.md](nginx.md).
 
-Production hostname, certificate, and nginx: [nginx.md](nginx.md).
+The SQLite file is `database/dns.db` (gitignored). New tables (`users`,
+`domains`, `api_tokens`) sit alongside any leftover v1 tables; we do not
+migrate old rows.
+
+After a login you can confirm the row:
+
+```
+sqlite3 database/dns.db "SELECT id, email, username FROM users;"
+```
 
 ## Dev setup
 
@@ -68,9 +76,9 @@ returns the Flask app for gunicorn.
 Login / callback / logout. Session cookie. Reject non-`@moravian.edu`.
 Username = email local-part with `.` replaced by `-`.
 
-- [ ] Dev: OAuth client for `http://localhost:8000/auth/callback`. Sign in,
+- [x] Dev: OAuth client for `http://localhost:8000/auth/callback`. Sign in,
       sign out, confirm a non-Moravian account is rejected.
-- [ ] Prod: `OAUTH_REDIRECT_URI` and Google console URI
+- [x] Prod: `OAUTH_REDIRECT_URI` and Google console URI
       `https://awsdns.moraviancs.click/auth/callback`. Sign in on the
       deployed site **before** building domain CRUD.
 
