@@ -40,9 +40,6 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button type="submit">Sign out</button>
                 </form>
-                {% if is_admin %}
-                    <p class="nav"><a href="{{ url_for('faculty') }}">Faculty view</a></p>
-                {% endif %}
             </div>
 
             {% if domains %}
@@ -98,6 +95,12 @@
                 <p class="hint">{{ domains|length }} of {{ domain_cap }} used.</p>
             {% else %}
                 <p class="status">You already have {{ domain_cap }} hostnames (the maximum).</p>
+            {% endif %}
+
+            {% if is_admin %}
+                <footer>
+                    <a href="{{ url_for('faculty') }}">Faculty view</a>
+                </footer>
             {% endif %}
         {% else %}
             <p>
