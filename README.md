@@ -9,7 +9,7 @@ their `@moravian.edu` Google account (dots in the local-part become dashes).
 They may add up to four extra names of the form
 `{prefix}.{username}.moraviancs.click` (five records total).
 
-The site: [https://webapps.cs.moravian.edu/awsdns/](https://webapps.cs.moravian.edu/awsdns/)
+The site: [https://awsdns.moraviancs.click](https://awsdns.moraviancs.click)
 
 This is a rebuild. The previous token-and-script system is tagged `v1-legacy`.
 See [docs/developers.md](docs/developers.md) for the step-by-step plan and

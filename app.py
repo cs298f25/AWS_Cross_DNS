@@ -4,7 +4,7 @@ import sys
 from authlib.integrations.base_client.errors import OAuthError
 from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
-from flask import Flask, current_app, flash, redirect, render_template, request, session, url_for
+from flask import Flask, current_app, flash, redirect, render_template, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from identity import user_from_google_userinfo
@@ -23,20 +23,15 @@ def create_app(domain_suffix, extra_config=None):
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-insecure-key")
     app.config["GOOGLE_CLIENT_ID"] = os.environ.get("GOOGLE_CLIENT_ID", "")
     app.config["GOOGLE_CLIENT_SECRET"] = os.environ.get("GOOGLE_CLIENT_SECRET", "")
-    app.config["PUBLIC_URL_PREFIX"] = os.environ.get("PUBLIC_URL_PREFIX", "").rstrip("/")
     app.config["OAUTH_REDIRECT_URI"] = os.environ.get("OAUTH_REDIRECT_URI", "")
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["SESSION_COOKIE_SECURE"] = _env_flag("SESSION_COOKIE_SECURE")
-    app.config["SESSION_COOKIE_PATH"] = os.environ.get(
-        "SESSION_COOKIE_PATH",
-        os.environ.get("PUBLIC_URL_PREFIX") or "/",
-    )
     if extra_config:
         app.config.update(extra_config)
 
     if _env_flag("PROXY_FIX") or app.config.get("PROXY_FIX"):
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=0)
 
     oauth = OAuth(app)
     oauth.register(
@@ -50,10 +45,7 @@ def create_app(domain_suffix, extra_config=None):
 
     @app.context_processor
     def inject_helpers():
-        return {
-            "app_path": app_path,
-            "current_user": session.get("user"),
-        }
+        return {"current_user": session.get("user")}
 
     @app.route("/")
     def index():
@@ -63,9 +55,8 @@ def create_app(domain_suffix, extra_config=None):
     def login():
         if not app.config["GOOGLE_CLIENT_ID"] or not app.config["GOOGLE_CLIENT_SECRET"]:
             flash("Google sign-in is not configured on this server.", "error")
-            return redirect(app_path("index"))
-        redirect_uri = callback_redirect_uri()
-        return oauth.google.authorize_redirect(redirect_uri, hd="moravian.edu")
+            return redirect(url_for("index"))
+        return oauth.google.authorize_redirect(callback_redirect_uri(), hd="moravian.edu")
 
     @app.route("/auth/callback")
     def auth_callback():
@@ -74,40 +65,31 @@ def create_app(domain_suffix, extra_config=None):
             token = oauth_client.google.authorize_access_token()
         except OAuthError:
             flash("Google sign-in was cancelled or failed. Try again.", "error")
-            return redirect(app_path("index"))
+            return redirect(url_for("index"))
 
         userinfo = token.get("userinfo")
         user, error = user_from_google_userinfo(userinfo)
         if error:
             flash(error, "error")
-            return redirect(app_path("index"))
+            return redirect(url_for("index"))
 
         session.clear()
         session["user"] = user
-        return redirect(app_path("index"))
+        return redirect(url_for("index"))
 
     @app.route("/logout", methods=["POST"])
     def logout():
         session.clear()
-        return redirect(app_path("index"))
+        return redirect(url_for("index"))
 
     return app
-
-
-def app_path(endpoint, **values):
-    path = url_for(endpoint, **values)
-    prefix = current_app.config.get("PUBLIC_URL_PREFIX", "")
-    if prefix:
-        return prefix + path
-    return path
 
 
 def callback_redirect_uri():
     configured = current_app.config.get("OAUTH_REDIRECT_URI")
     if configured:
         return configured
-    path = app_path("auth_callback")
-    return request.url_root.rstrip("/") + path
+    return url_for("auth_callback", _external=True)
 
 
 def launch():

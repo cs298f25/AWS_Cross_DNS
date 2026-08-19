@@ -4,6 +4,9 @@ The app signs students in with Google and only accepts `@moravian.edu`
 accounts. Google's `hd=moravian.edu` parameter is a hint; the server also
 checks the email domain and that Google marked the address verified.
 
+Production URL: `https://awsdns.moraviancs.click` (nginx and certificates:
+[nginx.md](nginx.md)).
+
 ## Create the OAuth client
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), open (or
@@ -17,24 +20,35 @@ checks the email domain and that Google marked the address verified.
    **Web application**.
 4. Authorized JavaScript origins:
    - `http://localhost:8000`
-   - `https://webapps.cs.moravian.edu`
+   - `https://awsdns.moraviancs.click`
 5. Authorized redirect URIs:
    - `http://localhost:8000/auth/callback`
-   - `https://webapps.cs.moravian.edu/awsdns/auth/callback`
+   - `https://awsdns.moraviancs.click/auth/callback`
 6. Copy the client ID and client secret.
+
+You can leave the old `https://webapps.cs.moravian.edu/awsdns/...` URIs in
+the client until that path is redirected, then remove them.
 
 ## Environment variables
 
-Add these to `.env` (never commit this file).
-
-### Local
+Local and production use the same `.env` keys (never commit this file).
+Only the values differ.
 
 ```
 DOMAIN_SUFFIX=moraviancs.click
 SECRET_KEY=generate-a-long-random-string
 GOOGLE_CLIENT_ID=....apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=...
+OAUTH_REDIRECT_URI=http://localhost:8000/auth/callback
 ```
+
+In production, set `OAUTH_REDIRECT_URI` to
+`https://awsdns.moraviancs.click/auth/callback`. Use a different `SECRET_KEY`
+than on your laptop. The Google client ID and secret can be the same pair in
+both files.
+
+`OAUTH_REDIRECT_URI` must match a redirect URI in the Google client
+**exactly**. Do not add a trailing slash.
 
 Generate a secret key:
 
@@ -42,25 +56,25 @@ Generate a secret key:
 python3 -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-### Production
+### Optional production keys
 
-Same as local, plus values that keep login under `/awsdns` (the reverse proxy
-strips that prefix before Flask sees the request):
+Login works without these if `OAUTH_REDIRECT_URI` is set. They are extra
+hardening behind nginx.
 
 ```
-PUBLIC_URL_PREFIX=/awsdns
-SESSION_COOKIE_PATH=/awsdns
 SESSION_COOKIE_SECURE=1
 PROXY_FIX=1
-OAUTH_REDIRECT_URI=https://webapps.cs.moravian.edu/awsdns/auth/callback
 ```
 
-`OAUTH_REDIRECT_URI` must match the production redirect URI in the Google
-client **exactly**. Do not add a trailing slash.
+- `SESSION_COOKIE_SECURE=1` — the session cookie is only sent over HTTPS.
+  Leave this unset on localhost (`http://localhost:8000`) or the browser
+  will not send the cookie and you will appear signed out.
+- `PROXY_FIX=1` — Flask trusts `X-Forwarded-Proto` / `X-Forwarded-Host`
+  from nginx so it knows the public URL is `https://awsdns.moraviancs.click`.
+  `deploy/awsdns.conf` already sends those headers. Needed if Flask ever
+  builds an absolute URL itself; the explicit `OAUTH_REDIRECT_URI` covers
+  the Google callback.
 
-If the proxy already sends `X-Forwarded-Proto`, `X-Forwarded-Host`, and
-`X-Forwarded-Prefix`, `PROXY_FIX=1` lets Flask trust those headers. The
-explicit `OAUTH_REDIRECT_URI` is still the reliable source of truth.
 
 ## Verify
 
@@ -69,5 +83,5 @@ explicit `OAUTH_REDIRECT_URI` is still the reliable source of truth.
 be rejected with a flash message.
 
 **Prod:** After deploy, the same flow at
-`https://webapps.cs.moravian.edu/awsdns/`. If Google shows a redirect_uri
-mismatch, the URI in the Cloud Console does not match `OAUTH_REDIRECT_URI`.
+`https://awsdns.moraviancs.click`. If Google shows a redirect_uri mismatch,
+the URI in the Cloud Console does not match `OAUTH_REDIRECT_URI`.

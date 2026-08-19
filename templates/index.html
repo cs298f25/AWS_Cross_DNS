@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Moravian CS DNS</title>
-    <link rel="stylesheet" href="static/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <main>
@@ -34,14 +34,14 @@
                     Your hostname will be
                     <code>{{ current_user.username }}.{{ domain_suffix }}</code>.
                 </p>
-                <form action="{{ app_path('logout') }}" method="post">
+                <form action="{{ url_for('logout') }}" method="post">
                     <button type="submit">Sign out</button>
                 </form>
             </div>
             <p class="status">Registration is not available yet. Sign-in is working.</p>
         {% else %}
             <p>
-                <a class="button" href="{{ app_path('login') }}">Sign in with Google</a>
+                <a class="button" href="{{ url_for('login') }}">Sign in with Google</a>
             </p>
             <p class="status">Use your <code>@moravian.edu</code> Google account.</p>
         {% endif %}

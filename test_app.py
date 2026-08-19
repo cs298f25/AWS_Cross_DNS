@@ -1,4 +1,4 @@
-from app import app_path, create_app
+from app import callback_redirect_uri, create_app
 
 
 def make_app(**extra):
@@ -17,6 +17,7 @@ def test_index_shows_sign_in_when_logged_out():
     response = client.get("/")
     assert response.status_code == 200
     assert b"Sign in with Google" in response.data
+    assert b'href="/login"' in response.data
     assert b"@moravian.edu" in response.data
     assert b"Rebuild in progress" not in response.data
 
@@ -56,22 +57,9 @@ def test_login_without_google_config_redirects_home():
     assert b"not configured" in response.data
 
 
-def test_app_path_includes_public_prefix():
-    app = make_app(PUBLIC_URL_PREFIX="/awsdns")
-    with app.test_request_context("/"):
-        assert app_path("index") == "/awsdns/"
-        assert app_path("login") == "/awsdns/login"
-        assert app_path("auth_callback") == "/awsdns/auth/callback"
-
-
 def test_callback_uses_configured_redirect_uri():
-    from app import callback_redirect_uri
-
     app = make_app(
-        OAUTH_REDIRECT_URI="https://webapps.cs.moravian.edu/awsdns/auth/callback"
+        OAUTH_REDIRECT_URI="https://awsdns.moraviancs.click/auth/callback"
     )
     with app.test_request_context("/login"):
-        assert (
-            callback_redirect_uri()
-            == "https://webapps.cs.moravian.edu/awsdns/auth/callback"
-        )
+        assert callback_redirect_uri() == "https://awsdns.moraviancs.click/auth/callback"

@@ -7,8 +7,9 @@ The previous system is tagged `v1-legacy`.
 
 **Step 1 — Google OAuth.** Homepage sign-in. DNS registration is not wired yet.
 
-Google client IDs, redirect URIs, and production `/awsdns` env vars:
-[oauth-setup.md](oauth-setup.md).
+Google client IDs and redirect URIs: [oauth-setup.md](oauth-setup.md).
+
+Production hostname, certificate, and nginx: [nginx.md](nginx.md).
 
 ## Dev setup
 
@@ -28,8 +29,8 @@ GOOGLE_CLIENT_SECRET=...
 ```
 
 See [oauth-setup.md](oauth-setup.md) for how to create the Google client and
-for the extra production variables (`PUBLIC_URL_PREFIX`, `OAUTH_REDIRECT_URI`,
-and friends).
+production env vars. See [nginx.md](nginx.md) to put the app on
+`awsdns.moraviancs.click`.
 
 Run locally:
 
@@ -49,7 +50,7 @@ pytest
 ## Rebuild steps
 
 Verify each step in **dev** (`python app.py`) and **prod**
-(`https://webapps.cs.moravian.edu/awsdns/`) before starting the next one.
+(`https://awsdns.moraviancs.click`) before starting the next one.
 Working on `main` and deploying a half-built site is expected.
 
 ### Step 0 — Placeholder that deploys
@@ -59,8 +60,8 @@ is still required so the existing `.env` keeps working. `launch()` still
 returns the Flask app for gunicorn.
 
 - [x] Dev: `python app.py` → page loads; `pytest` passes.
-- [x] Prod: deploy, open `/awsdns/`, confirm the placeholder (path prefix,
-      systemd, reverse proxy).
+- [x] Prod: deploy, open the site, confirm the placeholder (systemd,
+      reverse proxy). Originally verified at `/awsdns/` on webapps.
 
 ### Step 1 — Google OAuth
 
@@ -70,8 +71,8 @@ Username = email local-part with `.` replaced by `-`.
 - [ ] Dev: OAuth client for `http://localhost:8000/auth/callback`. Sign in,
       sign out, confirm a non-Moravian account is rejected.
 - [ ] Prod: `OAUTH_REDIRECT_URI` and Google console URI
-      `https://webapps.cs.moravian.edu/awsdns/auth/callback`. Cookie path
-      `/awsdns`. Sign in on the deployed site **before** building domain CRUD.
+      `https://awsdns.moraviancs.click/auth/callback`. Sign in on the
+      deployed site **before** building domain CRUD.
 
 ### Step 2 — Data model (no Route53)
 
