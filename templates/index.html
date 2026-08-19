@@ -60,7 +60,7 @@
                                     <form class="inline" action="{{ url_for('update_domain_ip', domain_id=domain.id) }}" method="post">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                         <input type="text" name="ip_address" value="{{ domain.ip_address }}" required>
-                                        <button type="submit">Save IP</button>
+                                        <button type="submit">Change IP</button>
                                     </form>
                                 </td>
                                 <td>{{ domain.last_modified_at }}</td>
