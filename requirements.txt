@@ -4,3 +4,5 @@ python-dotenv
 pytest
 Authlib
 requests
+boto3
+moto

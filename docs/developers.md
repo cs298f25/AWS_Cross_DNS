@@ -5,7 +5,8 @@ The previous system is tagged `v1-legacy`.
 
 ## Current step
 
-**Step 3 — Student pages (database only).** Add / change IP / delete. Route53 is not wired yet.
+**Step 4 — Route53.** Add / change IP / delete now publishes A records in
+`moraviancs.click`. IAM: [iam-role-setup.md](iam-role-setup.md).
 
 Google sign-in: [oauth-setup.md](oauth-setup.md). Nginx: [nginx.md](nginx.md).
 
@@ -94,8 +95,8 @@ SQLite: users, domains, API token hashes (empty until Generate). FQDN is
 
 SSR list / add / change IP / delete. Optional prefix. No AWS.
 
-- [ ] Dev: add primary, add `db.…`, hit cap 5, delete, change IP. Refresh: still there.
-- [ ] Prod: same clicks on your account.
+- [x] Dev: add primary, add `db.…`, hit cap 5, delete, change IP. Refresh: still there.
+- [x] Prod: same clicks on your account.
 
 ### Step 4 — Route53
 

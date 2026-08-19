@@ -4,6 +4,7 @@ import sys
 from functools import wraps
 from pathlib import Path
 
+import boto3
 from authlib.integrations.base_client.errors import OAuthError
 from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
@@ -21,6 +22,7 @@ from flask import (
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from database.storage import Storage
+from dns import DnsZone, NullDns
 from identity import user_from_google_userinfo
 from names import DOMAIN_CAP, fqdn_for, is_reserved_label, is_valid_prefix, normalize_prefix, parse_ipv4
 
@@ -53,6 +55,14 @@ def create_app(domain_suffix, extra_config=None):
     app.config["DATABASE_PATH"] = str(database_path)
     storage = Storage(app.config["DATABASE_PATH"])
     app.extensions["storage"] = storage
+
+    if app.config.get("TESTING") and not app.config.get("ROUTE53_CLIENT"):
+        dns = NullDns()
+    elif app.config.get("ROUTE53_CLIENT"):
+        dns = DnsZone(app.config["ROUTE53_CLIENT"], domain_suffix)
+    else:
+        dns = DnsZone(boto3.client("route53"), domain_suffix)
+    app.extensions["dns"] = dns
 
     if _env_flag("PROXY_FIX") or app.config.get("PROXY_FIX"):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=0)
@@ -161,12 +171,19 @@ def create_app(domain_suffix, extra_config=None):
             return redirect(url_for("index"))
 
         fqdn = fqdn_for(user["username"], prefix, app.config["DOMAIN_SUFFIX"])
+        dns = current_app.extensions["dns"]
         try:
-            storage.add_domain(user["id"], prefix, fqdn, ip_address)
+            dns.upsert(fqdn, ip_address)
         except ValueError as exc:
             flash(str(exc), "error")
             return redirect(url_for("index"))
-        flash(f"Saved {fqdn}. DNS will go live in a later step.", "info")
+        try:
+            storage.add_domain(user["id"], prefix, fqdn, ip_address)
+        except ValueError as exc:
+            dns.delete(fqdn, ip_address)
+            flash(str(exc), "error")
+            return redirect(url_for("index"))
+        flash(f"Saved {fqdn}.", "info")
         return redirect(url_for("index"))
 
     @app.route("/domains/<int:domain_id>/ip", methods=["POST"])
@@ -177,7 +194,11 @@ def create_app(domain_suffix, extra_config=None):
         if ip_address is None:
             flash("Enter a valid IPv4 address.", "error")
             return redirect(url_for("index"))
+        storage = current_app.extensions["storage"]
+        dns = current_app.extensions["dns"]
         try:
+            domain = storage.get_domain(session["user"]["id"], domain_id)
+            dns.upsert(domain["fqdn"], ip_address)
             storage.update_ip(session["user"]["id"], domain_id, ip_address)
         except ValueError as exc:
             flash(str(exc), "error")
@@ -189,7 +210,11 @@ def create_app(domain_suffix, extra_config=None):
     @login_required
     def delete_domain(domain_id):
         check_csrf()
+        storage = current_app.extensions["storage"]
+        dns = current_app.extensions["dns"]
         try:
+            domain = storage.get_domain(session["user"]["id"], domain_id)
+            dns.delete(domain["fqdn"], domain["ip_address"])
             storage.delete_domain(session["user"]["id"], domain_id)
         except ValueError as exc:
             flash(str(exc), "error")
@@ -219,7 +244,11 @@ def launch():
     if not os.environ.get("GOOGLE_CLIENT_ID") or not os.environ.get("GOOGLE_CLIENT_SECRET"):
         print("ERROR: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set", file=sys.stderr)
         sys.exit(1)
-    return create_app(domain_suffix)
+    try:
+        return create_app(domain_suffix)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

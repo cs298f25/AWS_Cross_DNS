@@ -90,6 +90,20 @@ class Storage:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def get_domain(self, user_id, domain_id):
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT id, prefix, fqdn, ip_address, last_modified_at
+                FROM domains
+                WHERE id = ? AND user_id = ?
+                """,
+                (domain_id, user_id),
+            ).fetchone()
+        if row is None:
+            raise ValueError("Domain not found.")
+        return dict(row)
+
     def count_domains(self, user_id):
         with self._connect() as connection:
             row = connection.execute(
