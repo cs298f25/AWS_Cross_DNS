@@ -64,6 +64,7 @@ hardening behind nginx.
 ```
 SESSION_COOKIE_SECURE=1
 PROXY_FIX=1
+ADMIN_EMAILS=you@moravian.edu
 ```
 
 - `SESSION_COOKIE_SECURE=1` — the session cookie is only sent over HTTPS.
@@ -74,6 +75,9 @@ PROXY_FIX=1
   `deploy/awsdns.conf` already sends those headers. Needed if Flask ever
   builds an absolute URL itself; the explicit `OAUTH_REDIRECT_URI` covers
   the Google callback.
+- `ADMIN_EMAILS` — comma-separated campus emails that see a **Faculty view**
+  link (everyone else's hostnames, with delete). Extra faculty later means
+  adding another email here, not a UI. You can set this in local `.env` too.
 
 
 ## Verify

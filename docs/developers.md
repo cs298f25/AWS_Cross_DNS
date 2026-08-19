@@ -5,8 +5,8 @@ The previous system is tagged `v1-legacy`.
 
 ## Current step
 
-**Step 4 — Route53.** Add / change IP / delete now publishes A records in
-`moraviancs.click`. IAM: [iam-role-setup.md](iam-role-setup.md).
+**Step 5 — Faculty view.** Same homepage as students; admins get a Faculty
+view link. Set `ADMIN_EMAILS` in `.env` (see [oauth-setup.md](oauth-setup.md)).
 
 Google sign-in: [oauth-setup.md](oauth-setup.md). Nginx: [nginx.md](nginx.md).
 
@@ -103,9 +103,9 @@ SSR list / add / change IP / delete. Optional prefix. No AWS.
 UPSERT on add/change IP; DELETE on delete. IAM is already documented in
 [iam-role-setup.md](iam-role-setup.md) (`ChangeResourceRecordSets` covers delete).
 
-- [ ] Dev: create a record, `dig` it, change IP, delete, confirm it goes away
+- [x] Dev: create a record, `dig` it, change IP, delete, confirm it goes away
       after TTL.
-- [ ] Prod: same with one record you will delete.
+- [x] Prod: same with one record you will delete.
 
 ### Step 5 — Faculty, token, script
 

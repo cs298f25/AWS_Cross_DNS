@@ -101,3 +101,14 @@ def test_update_and_delete_domain_are_scoped_to_owner(tmp_path):
     assert updated["ip_address"] == "192.0.2.99"
     storage.delete_domain(owner["id"], domain["id"])
     assert storage.list_domains(owner["id"]) == []
+
+
+def test_list_roster_includes_users_without_domains(tmp_path):
+    storage = Storage(tmp_path / "dns.db")
+    owner = _user(storage)
+    storage.upsert_user("other@moravian.edu", "other", "Other")
+    storage.add_domain(owner["id"], "", "colemanb.moraviancs.click", "192.0.2.10")
+    roster = storage.list_roster()
+    assert [entry["user"]["username"] for entry in roster] == ["colemanb", "other"]
+    assert roster[0]["domains"][0]["fqdn"] == "colemanb.moraviancs.click"
+    assert roster[1]["domains"] == []

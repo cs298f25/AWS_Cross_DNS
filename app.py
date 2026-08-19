@@ -29,6 +29,14 @@ from names import DOMAIN_CAP, fqdn_for, is_reserved_label, is_valid_prefix, norm
 DEFAULT_DATABASE_PATH = Path(__file__).resolve().parent / "database" / "dns.db"
 
 
+def _parse_admin_emails(value):
+    if isinstance(value, (list, tuple, set, frozenset)):
+        items = value
+    else:
+        items = (value or "").split(",")
+    return frozenset(item.strip().lower() for item in items if str(item).strip())
+
+
 def _env_flag(name, default=False):
     value = os.environ.get(name)
     if value is None:
@@ -48,6 +56,10 @@ def create_app(domain_suffix, extra_config=None):
     app.config["SESSION_COOKIE_SECURE"] = _env_flag("SESSION_COOKIE_SECURE")
     if extra_config:
         app.config.update(extra_config)
+
+    app.config["ADMIN_EMAILS"] = _parse_admin_emails(
+        app.config.get("ADMIN_EMAILS", os.environ.get("ADMIN_EMAILS", ""))
+    )
 
     database_path = app.config.get("DATABASE_PATH") or os.environ.get(
         "DATABASE_PATH", DEFAULT_DATABASE_PATH
@@ -87,6 +99,20 @@ def create_app(domain_suffix, extra_config=None):
 
         return wrapped
 
+    def admin_required(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            user = session.get("user")
+            if not user:
+                flash("Sign in to manage your hostnames.", "error")
+                return redirect(url_for("index"))
+            if user["email"].lower() not in app.config["ADMIN_EMAILS"]:
+                flash("Faculty access required.", "error")
+                return redirect(url_for("index"))
+            return view(*args, **kwargs)
+
+        return wrapped
+
     def check_csrf():
         token = request.form.get("csrf_token", "")
         if not token or token != session.get("csrf_token"):
@@ -96,8 +122,13 @@ def create_app(domain_suffix, extra_config=None):
     def inject_helpers():
         if "csrf_token" not in session:
             session["csrf_token"] = secrets.token_hex(16)
+        user = session.get("user")
+        is_admin = bool(
+            user and user.get("email", "").lower() in app.config["ADMIN_EMAILS"]
+        )
         return {
-            "current_user": session.get("user"),
+            "current_user": user,
+            "is_admin": is_admin,
             "csrf_token": session.get("csrf_token"),
             "domain_cap": DOMAIN_CAP,
         }
@@ -221,6 +252,32 @@ def create_app(domain_suffix, extra_config=None):
             return redirect(url_for("index"))
         flash("Hostname removed.", "info")
         return redirect(url_for("index"))
+
+    @app.route("/faculty")
+    @admin_required
+    def faculty():
+        roster = storage.list_roster()
+        return render_template(
+            "faculty.html",
+            domain_suffix=app.config["DOMAIN_SUFFIX"],
+            roster=roster,
+        )
+
+    @app.route("/faculty/domains/<int:domain_id>/delete", methods=["POST"])
+    @admin_required
+    def faculty_delete_domain(domain_id):
+        check_csrf()
+        storage = current_app.extensions["storage"]
+        dns = current_app.extensions["dns"]
+        try:
+            domain = storage.get_domain_any(domain_id)
+            dns.delete(domain["fqdn"], domain["ip_address"])
+            storage.delete_domain_any(domain_id)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("faculty"))
+        flash(f"Removed {domain['fqdn']}.", "info")
+        return redirect(url_for("faculty"))
 
     return app
 

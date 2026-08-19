@@ -40,6 +40,9 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button type="submit">Sign out</button>
                 </form>
+                {% if is_admin %}
+                    <p class="nav"><a href="{{ url_for('faculty') }}">Faculty view</a></p>
+                {% endif %}
             </div>
 
             {% if domains %}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty — Moravian CS DNS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main>
+        <h1>Moravian CS DNS</h1>
+        <p class="description">Faculty view — all registered hostnames.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                    {% for category, message in messages %}
+                        <li class="flash flash-{{ category }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        <div class="account">
+            <p>
+                Signed in as <strong>{{ current_user.name }}</strong>
+                (<code>{{ current_user.email }}</code>).
+            </p>
+            <p class="nav">
+                <a href="{{ url_for('index') }}">My hostnames</a>
+            </p>
+            <form action="{{ url_for('logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit">Sign out</button>
+            </form>
+        </div>
+
+        {% for entry in roster %}
+            <section class="student-section">
+                <h2>{{ entry.user.display_name }} <code>{{ entry.user.username }}</code></h2>
+                <p class="hint">{{ entry.user.email }}</p>
+                {% if entry.domains %}
+                    <table class="domain-table">
+                        <thead>
+                            <tr>
+                                <th>Hostname</th>
+                                <th>IP address</th>
+                                <th>Updated</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for domain in entry.domains %}
+                                <tr>
+                                    <td><code>{{ domain.fqdn }}</code></td>
+                                    <td>{{ domain.ip_address }}</td>
+                                    <td>{{ domain.last_modified_at }}</td>
+                                    <td>
+                                        <form class="inline" action="{{ url_for('faculty_delete_domain', domain_id=domain.id) }}" method="post">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <button type="submit" class="danger">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="status">No hostnames registered.</p>
+                {% endif %}
+            </section>
+        {% else %}
+            <p class="status">No users have signed in yet.</p>
+        {% endfor %}
+    </main>
+</body>
+</html>

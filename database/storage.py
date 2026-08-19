@@ -173,3 +173,56 @@ class Storage:
             connection.commit()
             if cursor.rowcount != 1:
                 raise ValueError("Domain not found.")
+
+    def list_roster(self):
+        with self._connect() as connection:
+            users = connection.execute(
+                """
+                SELECT id, email, username, display_name
+                FROM users
+                ORDER BY username ASC
+                """
+            ).fetchall()
+            domains = connection.execute(
+                """
+                SELECT id, user_id, prefix, fqdn, ip_address, last_modified_at
+                FROM domains
+                ORDER BY prefix = '' DESC, prefix ASC
+                """
+            ).fetchall()
+        domains_by_user = {}
+        for row in domains:
+            domains_by_user.setdefault(row["user_id"], []).append(dict(row))
+        roster = []
+        for user in users:
+            roster.append(
+                {
+                    "user": dict(user),
+                    "domains": domains_by_user.get(user["id"], []),
+                }
+            )
+        return roster
+
+    def get_domain_any(self, domain_id):
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT id, user_id, prefix, fqdn, ip_address, last_modified_at
+                FROM domains
+                WHERE id = ?
+                """,
+                (domain_id,),
+            ).fetchone()
+        if row is None:
+            raise ValueError("Domain not found.")
+        return dict(row)
+
+    def delete_domain_any(self, domain_id):
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM domains WHERE id = ?",
+                (domain_id,),
+            )
+            connection.commit()
+            if cursor.rowcount != 1:
+                raise ValueError("Domain not found.")

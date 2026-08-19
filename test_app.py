@@ -167,3 +167,54 @@ def test_add_domain_rejects_bad_ip_and_requires_login(tmp_path):
         follow_redirects=True,
     )
     assert b"Sign in" in response.data
+
+
+def test_faculty_link_only_for_admins(tmp_path):
+    student = signed_in_client(tmp_path)
+    response = student.get("/")
+    assert b"Faculty view" not in response.data
+
+    app = make_app(tmp_path, ADMIN_EMAILS="colemanb@moravian.edu")
+    user = app.extensions["storage"].upsert_user(
+        "colemanb@moravian.edu", "colemanb", "Ben Coleman"
+    )
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["user"] = user
+        sess["csrf_token"] = "test-csrf"
+    response = client.get("/")
+    assert b"Faculty view" in response.data
+    assert b'href="/faculty"' in response.data
+
+
+def test_faculty_view_lists_other_users_and_rejects_students(tmp_path):
+    app = make_app(tmp_path, ADMIN_EMAILS="colemanb@moravian.edu")
+    storage = app.extensions["storage"]
+    admin = storage.upsert_user(
+        "colemanb@moravian.edu", "colemanb", "Ben Coleman"
+    )
+    other = storage.upsert_user("other@moravian.edu", "other", "Other Person")
+    storage.add_domain(other["id"], "", "other.moraviancs.click", "192.0.2.50")
+
+    student = app.test_client()
+    with student.session_transaction() as sess:
+        sess["user"] = other
+        sess["csrf_token"] = "test-csrf"
+    response = student.get("/faculty", follow_redirects=True)
+    assert b"Faculty access required" in response.data
+
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["user"] = admin
+        sess["csrf_token"] = "test-csrf"
+    response = client.get("/faculty")
+    assert response.status_code == 200
+    assert b"other.moraviancs.click" in response.data
+    assert b"My hostnames" in response.data
+
+    response = client.post(
+        "/faculty/domains/1/delete",
+        data={"csrf_token": "test-csrf"},
+        follow_redirects=True,
+    )
+    assert b"Removed other.moraviancs.click" in response.data

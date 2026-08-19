@@ -93,6 +93,23 @@ p.status {
     margin: 0;
 }
 
+.nav {
+    margin: 0.75rem 0 0;
+}
+
+.nav a {
+    color: var(--accent-color);
+    font-weight: 600;
+}
+
+.student-section {
+    margin-top: 2rem;
+}
+
+.student-section h2 {
+    margin-bottom: 0.25rem;
+}
+
 h2 {
     margin: 2rem 0 1rem;
     font-size: 1.2rem;
