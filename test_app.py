@@ -1,3 +1,5 @@
+import re
+
 from app import callback_redirect_uri, create_app
 
 
@@ -221,3 +223,104 @@ def test_faculty_view_lists_other_users_and_rejects_students(tmp_path):
         follow_redirects=True,
     )
     assert b"Removed other.moraviancs.click" in response.data
+
+
+def _shown_token(html):
+    match = re.search(r'id="new-token"[^>]*value="([^"]+)"', html.decode())
+    assert match, html
+    return match.group(1)
+
+
+def test_generate_token_is_shown_once_then_hidden(tmp_path):
+    client = signed_in_client(tmp_path)
+    response = client.get("/")
+    assert b"Generate token" in response.data
+    assert b"id=\"new-token\"" not in response.data
+
+    response = client.post(
+        "/tokens",
+        data={"csrf_token": "test-csrf"},
+        follow_redirects=True,
+    )
+    token = _shown_token(response.data)
+    assert b"will not be shown again" in response.data
+    assert b"copy.js" in response.data
+
+    again = client.get("/")
+    assert token.encode() not in again.data
+    assert b"already active" in again.data
+    assert b"Generate a new token" in again.data
+
+
+def test_replace_token_requires_confirm_and_invalidates_old(tmp_path):
+    client = signed_in_client(tmp_path)
+    first = client.post(
+        "/tokens",
+        data={"csrf_token": "test-csrf"},
+        follow_redirects=True,
+    )
+    old_token = _shown_token(first.data)
+
+    blocked = client.post(
+        "/tokens",
+        data={"csrf_token": "test-csrf"},
+        follow_redirects=True,
+    )
+    assert b"replaces the current one" in blocked.data
+    assert old_token.encode() not in blocked.data
+
+    replaced = client.post(
+        "/tokens",
+        data={"csrf_token": "test-csrf", "confirm": "1"},
+        follow_redirects=True,
+    )
+    new_token = _shown_token(replaced.data)
+    assert new_token != old_token
+
+    rejected = client.post(
+        "/api/ip",
+        json={"prefix": "", "ip_address": "192.0.2.10"},
+        headers={"Authorization": f"Bearer {old_token}"},
+    )
+    assert rejected.status_code == 401
+
+
+def test_api_ip_upserts_with_bearer_token(tmp_path):
+    client = signed_in_client(tmp_path)
+    generated = client.post(
+        "/tokens",
+        data={"csrf_token": "test-csrf"},
+        follow_redirects=True,
+    )
+    token = _shown_token(generated.data)
+
+    missing = client.post("/api/ip", json={"prefix": "", "ip_address": "192.0.2.10"})
+    assert missing.status_code == 401
+
+    created = client.post(
+        "/api/ip",
+        json={"prefix": "db", "ip_address": "192.0.2.10"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert created.status_code == 200
+    assert created.get_json()["fqdn"] == "db.colemanb.moraviancs.click"
+
+    updated = client.post(
+        "/api/ip",
+        json={"prefix": "db", "ip_address": "192.0.2.99"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert updated.status_code == 200
+    listed = client.get("/")
+    assert b"db.colemanb.moraviancs.click" in listed.data
+    assert b"192.0.2.99" in listed.data
+
+
+def test_register_ip_script_is_public_and_uses_api(tmp_path):
+    client = make_app(tmp_path).test_client()
+    response = client.get("/register_ip.sh")
+    assert response.status_code == 200
+    assert b"filename=\"register_ip.sh\"" in response.headers["Content-Disposition"].encode()
+    assert b"/api/ip" in response.data
+    assert b"Authorization: Bearer" in response.data
+    assert b"Do not put your token in this file" in response.data

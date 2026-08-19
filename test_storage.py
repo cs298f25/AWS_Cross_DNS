@@ -1,6 +1,6 @@
 import sqlite3
 
-from database.storage import Storage
+from database.storage import Storage, hash_api_token
 
 
 def test_upsert_user_creates_row(tmp_path):
@@ -101,6 +101,32 @@ def test_update_and_delete_domain_are_scoped_to_owner(tmp_path):
     assert updated["ip_address"] == "192.0.2.99"
     storage.delete_domain(owner["id"], domain["id"])
     assert storage.list_domains(owner["id"]) == []
+
+
+def test_upsert_domain_updates_existing_prefix(tmp_path):
+    storage = Storage(tmp_path / "dns.db")
+    user = _user(storage)
+    first = storage.upsert_domain(
+        user["id"], "", "colemanb.moraviancs.click", "192.0.2.10"
+    )
+    second = storage.upsert_domain(
+        user["id"], "", "colemanb.moraviancs.click", "192.0.2.99"
+    )
+    assert second["id"] == first["id"]
+    assert second["ip_address"] == "192.0.2.99"
+    assert storage.list_domains(user["id"])[0]["ip_address"] == "192.0.2.99"
+
+
+def test_api_token_hash_round_trip_and_replace(tmp_path):
+    storage = Storage(tmp_path / "dns.db")
+    user = _user(storage)
+    assert storage.get_api_token(user["id"]) is None
+    storage.set_api_token(user["id"], hash_api_token("first-token"))
+    found = storage.get_user_by_token_hash(hash_api_token("first-token"))
+    assert found["id"] == user["id"]
+    storage.set_api_token(user["id"], hash_api_token("second-token"))
+    assert storage.get_user_by_token_hash(hash_api_token("first-token")) is None
+    assert storage.get_user_by_token_hash(hash_api_token("second-token"))["id"] == user["id"]
 
 
 def test_list_roster_includes_users_without_domains(tmp_path):

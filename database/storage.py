@@ -1,3 +1,4 @@
+import hashlib
 import os
 import sqlite3
 from datetime import datetime, timezone
@@ -10,6 +11,10 @@ SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 def utc_now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def hash_api_token(plaintext):
+    return hashlib.sha256(plaintext.encode("ascii")).hexdigest()
 
 
 class Storage:
@@ -226,3 +231,58 @@ class Storage:
             connection.commit()
             if cursor.rowcount != 1:
                 raise ValueError("Domain not found.")
+
+    def get_domain_by_prefix(self, user_id, prefix):
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT id, prefix, fqdn, ip_address, last_modified_at
+                FROM domains
+                WHERE user_id = ? AND prefix = ?
+                """,
+                (user_id, prefix),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def upsert_domain(self, user_id, prefix, fqdn, ip_address):
+        existing = self.get_domain_by_prefix(user_id, prefix)
+        if existing:
+            return self.update_ip(user_id, existing["id"], ip_address)
+        return self.add_domain(user_id, prefix, fqdn, ip_address)
+
+    def get_api_token(self, user_id):
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT created_at FROM api_tokens WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def set_api_token(self, user_id, token_hash):
+        now = utc_now()
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO api_tokens (user_id, token_hash, created_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    token_hash = excluded.token_hash,
+                    created_at = excluded.created_at
+                """,
+                (user_id, token_hash, now),
+            )
+            connection.commit()
+        return {"created_at": now}
+
+    def get_user_by_token_hash(self, token_hash):
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT u.id, u.email, u.username, u.display_name AS name
+                FROM api_tokens AS t
+                JOIN users AS u ON u.id = t.user_id
+                WHERE t.token_hash = ?
+                """,
+                (token_hash,),
+            ).fetchone()
+        return dict(row) if row else None

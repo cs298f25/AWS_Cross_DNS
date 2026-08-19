@@ -5,8 +5,9 @@ The previous system is tagged `v1-legacy`.
 
 ## Current step
 
-**Step 5 — Faculty view.** Same homepage as students; admins get a muted
-`faculty view` / `student view` toggle in the top-right (outside the card).
+**Step 5 — Token and script.** Faculty view is in place. Students generate a
+show-once token at the bottom of the homepage and download `register_ip.sh`
+with curl (`GET /register_ip.sh`). Bearer POST `/api/ip` upserts a record.
 Set `ADMIN_EMAILS` in `.env` (see [oauth-setup.md](oauth-setup.md)).
 
 Google sign-in: [oauth-setup.md](oauth-setup.md). Nginx: [nginx.md](nginx.md).

@@ -10,9 +10,11 @@ from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
 from flask import (
     Flask,
+    Response,
     abort,
     current_app,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -21,7 +23,7 @@ from flask import (
 )
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from database.storage import Storage
+from database.storage import Storage, hash_api_token
 from dns import DnsZone, NullDns
 from identity import user_from_google_userinfo
 from names import DOMAIN_CAP, fqdn_for, is_reserved_label, is_valid_prefix, normalize_prefix, parse_ipv4
@@ -136,12 +138,27 @@ def create_app(domain_suffix, extra_config=None):
     @app.route("/")
     def index():
         domains = []
+        api_token = None
+        new_token = None
+        confirm_replace = False
         if session.get("user"):
             domains = storage.list_domains(session["user"]["id"])
+            api_token = storage.get_api_token(session["user"]["id"])
+            new_token = session.pop("new_api_token", None)
+            confirm_replace = bool(request.args.get("replace_token")) and api_token and not new_token
+        script_url = url_for("register_ip_script", _external=True)
         return render_template(
             "index.html",
             domain_suffix=app.config["DOMAIN_SUFFIX"],
             domains=domains,
+            api_token=api_token,
+            new_token=new_token,
+            confirm_replace=confirm_replace,
+            script_url=script_url,
+            curl_command=(
+                f"curl -fsSL {script_url} -o register_ip.sh\n"
+                "chmod +x register_ip.sh"
+            ),
         )
 
     @app.route("/login")
@@ -278,6 +295,68 @@ def create_app(domain_suffix, extra_config=None):
             return redirect(url_for("faculty"))
         flash(f"Removed {domain['fqdn']}.", "info")
         return redirect(url_for("faculty"))
+
+    @app.route("/tokens", methods=["POST"])
+    @login_required
+    def generate_token():
+        check_csrf()
+        user = session["user"]
+        existing = storage.get_api_token(user["id"])
+        if existing and request.form.get("confirm") != "1":
+            return redirect(url_for("index", replace_token=1))
+        plaintext = secrets.token_urlsafe(32)
+        storage.set_api_token(user["id"], hash_api_token(plaintext))
+        session["new_api_token"] = plaintext
+        return redirect(url_for("index"))
+
+    @app.route("/register_ip.sh")
+    def register_ip_script():
+        body = render_template(
+            "register_ip.sh",
+            api_url=request.url_root.rstrip("/"),
+        )
+        return Response(
+            body,
+            mimetype="text/plain",
+            headers={"Content-Disposition": 'attachment; filename="register_ip.sh"'},
+        )
+
+    @app.route("/api/ip", methods=["POST"])
+    def api_register_ip():
+        auth = request.headers.get("Authorization", "")
+        scheme, _, credential = auth.partition(" ")
+        if scheme.lower() != "bearer" or not credential.strip():
+            return jsonify({"error": "Bearer token required."}), 401
+        user = storage.get_user_by_token_hash(hash_api_token(credential.strip()))
+        if user is None:
+            return jsonify({"error": "Invalid token."}), 401
+
+        payload = request.get_json(silent=True) or {}
+        prefix = normalize_prefix(payload.get("prefix"))
+        ip_address = parse_ipv4(payload.get("ip_address"))
+        if ip_address is None:
+            return jsonify({"error": "Enter a valid IPv4 address."}), 400
+        if not is_valid_prefix(prefix):
+            return jsonify({
+                "error": "Prefix must be a lowercase DNS label, or blank for your primary hostname."
+            }), 400
+        if prefix == "" and is_reserved_label(user["username"]):
+            return jsonify({"error": "That username cannot be used as a public hostname."}), 400
+
+        fqdn = fqdn_for(user["username"], prefix, app.config["DOMAIN_SUFFIX"])
+        dns = current_app.extensions["dns"]
+        existing = storage.get_domain_by_prefix(user["id"], prefix)
+        try:
+            dns.upsert(fqdn, ip_address)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        try:
+            domain = storage.upsert_domain(user["id"], prefix, fqdn, ip_address)
+        except ValueError as exc:
+            if existing is None:
+                dns.delete(fqdn, ip_address)
+            return jsonify({"error": str(exc)}), 400
+        return jsonify({"fqdn": domain["fqdn"], "ip_address": domain["ip_address"]})
 
     return app
 

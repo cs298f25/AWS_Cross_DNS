@@ -12,8 +12,9 @@
     <main>
         <h1>Moravian CS DNS</h1>
         <p class="description">
-            This system allows Moravian students to register any IP address as a
-            hostname under <code>{{ domain_suffix }}</code>.
+            This system allows Moravian students to register an IP address as a
+            subdomain of <code>{{ domain_suffix }}</code> (for instance
+            <code>grigsbyb.{{ domain_suffix }}</code>).
         </p>
 
         {% if current_user %}
@@ -86,5 +87,60 @@
             <p class="status">Use your <code>@moravian.edu</code> Google account.</p>
         {% endif %}
     </main>
+    {% if current_user %}
+        <section class="card" id="api">
+            <h2>API Access</h2>
+            <p class="description">
+                Hostnames can be created and updated through an API, which uses
+                a token to identify you. The
+                <a href="{{ url_for('register_ip_script') }}"><code>register_ip.sh</code></a>
+                script automates usage of the API by looking up the public IP
+                address of an instance and reading other settings from a
+                <code>.env</code> file.
+            </p>
+
+            <h3 id="token">Token</h3>
+            {% if new_token %}
+                <p>Copy this token now. It will not be shown again. If you leave without saving it, generate a new one.</p>
+                <div class="copy-row">
+                    <input id="new-token" class="token-value" type="text" readonly value="{{ new_token }}">
+                    <button type="button" class="copy" data-copy="#new-token">Copy</button>
+                </div>
+            {% elif confirm_replace %}
+                <p>Generating a new token replaces the current one. The old token stops working immediately.</p>
+                <div class="button-row">
+                    <form action="{{ url_for('generate_token') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="confirm" value="1">
+                        <button type="submit" class="danger">Replace token</button>
+                    </form>
+                    <a class="button secondary" href="{{ url_for('index') }}#token">Cancel</a>
+                </div>
+            {% elif api_token %}
+                <p>A token is already active (created {{ api_token.created_at[:10] }}). You cannot view it again.</p>
+                <p>
+                    <a class="button secondary" href="{{ url_for('index', replace_token=1) }}#token">Generate a new token</a>
+                </p>
+            {% else %}
+                <p>You have not generated a token yet.</p>
+                <form action="{{ url_for('generate_token') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit">Generate token</button>
+                </form>
+            {% endif %}
+
+            <h3 id="script">Script</h3>
+            <p>
+                The following commands download the <code>register_ip.sh</code>
+                script and set the execute permission. Run it with
+                <code>./register_ip.sh</code>.
+            </p>
+            <div class="copy-row">
+                <code id="curl-cmd">{{ curl_command }}</code>
+                <button type="button" class="copy" data-copy="#curl-cmd">Copy</button>
+            </div>
+        </section>
+        <script src="{{ url_for('static', filename='copy.js') }}"></script>
+    {% endif %}
 </body>
 </html>
